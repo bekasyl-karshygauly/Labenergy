@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+
+# локальные копии и резервные файлы
+*.bak
+_backup*/
+Qwen_html_*.html
+
+# временные файлы проверки и превью
+_check.js
+_preview.html
+_calc_test.js
+
+# локальные настройки инструментов
+.claude/
+
+# старые черновики и отладочные скрипты (не нужны для сборки;
+# build_anatomy_py.py перезаписал бы актуальный parts_3d_anatomy.py старой версией)
+debug*.py
+build_anatomy_py.py
+final_check.py
+generate_energolab.py
