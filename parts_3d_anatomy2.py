@@ -233,6 +233,8 @@ Object.assign(ANATOMY_DATA,{
   }
 });
 
+ANATOMY_DATA.switch2=Object.assign({},ANATOMY_DATA.wallswitch,{name:'Проходной выключатель',hidden:true});
+
 /* ================= «ОПЫТ В ЦЕПИ» FOR THE NEW APPARATUS ================= */
 const W_L=0x8b5a2b,W_N=0x2563eb,W_PE=0x22c55e;
 Object.assign(PRACTICE,{

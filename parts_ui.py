@@ -397,7 +397,7 @@ function goPage(p){
   if(pageEl)pageEl.classList.add('active');
   const tabEl=document.querySelector(`.tab-main[data-p="${p}"]`);
   if(tabEl)tabEl.classList.add('active');
-  if(p==='builder'||p==='anatomy3d')window.scrollTo(0,0);
+  if(p==='builder'||p==='anatomy3d'||p==='board')window.scrollTo(0,0);
 
   if(p==='builder'){
     if(currentViewMode==='3d'){
@@ -405,6 +405,8 @@ function goPage(p){
     }else{
       setTimeout(render,60);
     }
+  }else if(p==='board'){
+    setTimeout(()=>{if(!bdReady)bdInit();else{bdResize();bdRender();}},60);
   }else if(p==='anatomy3d'){
     setTimeout(()=>{
       if(!anReady)init3DAnatomy();

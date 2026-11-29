@@ -28,30 +28,62 @@ Object.assign(DEFS.breaker,{
   }
 });
 
-/* contactor: + auxiliary contact 13–14 (self-hold) and coil voltage */
+/* contactor: two main poles, auxiliary NO 13–14 (self-hold) and NC 21–22 (interlock), coil voltage.
+   Terminal indices stay compatible with older schemes: 0 A1, 1 A2, 2 1L1, 3 2T1, 4 13, 5 14 (+ 6 3L2, 7 4T2, 8 21, 9 22) */
 Object.assign(DEFS.contactor,{
-  terms:[{x:0,y:24},{x:0,y:66},{x:132,y:24},{x:132,y:66},{x:44,y:92},{x:88,y:92}],
-  termsDesc:['Катушка A1','Катушка A2','Силовой 1L1 (сеть)','Силовой 2T1 (нагрузка)','Блок-контакт 13 (NO)','Блок-контакт 14 (NO)'],
+  w:168,h:112,
+  terms:[{x:0,y:30},{x:0,y:82},{x:62,y:0},{x:62,y:112},{x:168,y:20},{x:168,y:44},{x:92,y:0},{x:92,y:112},{x:168,y:68},{x:168,y:92}],
+  termsDesc:['Катушка A1','Катушка A2','Силовой 1L1 (сеть)','Силовой 2T1 (нагрузка)','Блок-контакт 13 (NO)','Блок-контакт 14 (NO)','Силовой 3L2 (сеть)','Силовой 4T2 (нагрузка)','Блок-контакт 21 (NC)','Блок-контакт 22 (NC)'],
   props:{U:230},fields:[['U','Напряжение катушки, В',6,400]],
-  info:'Магнитный пускатель (KM). Катушка A1–A2 притягивает якорь, когда на ней ≥ 70 % номинального напряжения. Главный контакт 1L1–2T1 коммутирует двигатель, блок-контакт 13–14 (внизу) — для самоподхвата параллельно кнопке ПУСК.',
+  info:'Магнитный пускатель (KM). Катушка A1–A2 (слева) притягивает якорь при ≥ 70 % номинального напряжения. Сверху — вход сети 1L1, 3L2, снизу — выход к двигателю 2T1, 4T2. Справа блок-контакты: 13–14 (NO) — самоподхват параллельно ПУСК, 21–22 (NC) — электрическая блокировка в реверсе.',
   draw(c,s){
     const on=s.relays&&s.relays[c.id],col=on?'#fbbf24':'#e2e8f0';
-    return `<rect x="2" y="4" width="128" height="80" rx="8" fill="#111a2c" stroke="${on?'#fbbf24':'#1e2a44'}" stroke-width="1.5"/>
-    <line class="lead" x1="0" y1="24" x2="30" y2="24" stroke-width="3"/><line class="lead" x1="0" y1="66" x2="30" y2="66" stroke-width="3"/>
-    <path d="M30 24 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14" stroke="${col}" stroke-width="2.8" fill="none"/>
-    <text x="12" y="18" fill="#60a5fa" font-size="9" font-weight="800">A1</text><text x="12" y="80" fill="#60a5fa" font-size="9" font-weight="800">A2</text>
-    <line class="lead" x1="132" y1="24" x2="100" y2="24" stroke-width="3"/><line class="lead" x1="132" y1="66" x2="100" y2="66" stroke-width="3"/>
-    ${PIN(100,24)}${PIN(100,66)}
-    ${on?`<line x1="100" y1="66" x2="100" y2="24" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>`:`<line x1="100" y1="66" x2="84" y2="30" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>`}
-    <text x="106" y="18" fill="#94a3b8" font-size="8.5" font-weight="700">1L1</text><text x="106" y="80" fill="#94a3b8" font-size="8.5" font-weight="700">2T1</text>
-    <line class="lead" x1="44" y1="92" x2="44" y2="76" stroke-width="2.5"/><line class="lead" x1="88" y1="92" x2="88" y2="76" stroke-width="2.5"/>
-    ${on?`<line x1="44" y1="76" x2="88" y2="76" stroke="#a855f7" stroke-width="3.2" stroke-linecap="round"/>`:`<line x1="44" y1="76" x2="82" y2="64" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>`}
-    <text x="34" y="74" fill="#c084fc" font-size="8.5" font-weight="800">13</text><text x="92" y="74" fill="#c084fc" font-size="8.5" font-weight="800">14</text>
-    <line x1="36" y1="46" x2="96" y2="46" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 4"/>
-    <text x="66" y="40" text-anchor="middle" fill="${on?'#fcd34d':'#64748b'}" font-size="13" font-weight="800">KM</text>
-    <text x="66" y="58" text-anchor="middle" fill="#64748b" font-size="8.5">${(c.props&&c.props.U)||230} В</text>`;
+    const pole=x=>`<line class="lead" x1="${x}" y1="0" x2="${x}" y2="40" stroke-width="3"/><line class="lead" x1="${x}" y1="74" x2="${x}" y2="112" stroke-width="3"/>${PIN(x,74)}
+      ${on?`<line x1="${x}" y1="74" x2="${x}" y2="40" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`:`<line x1="${x}" y1="74" x2="${x-14}" y2="44" stroke="#e2e8f0" stroke-width="3.6" stroke-linecap="round"/>`}`;
+    const aux=(y1,y2,nc)=>{const closed=nc?!on:on;return `<line class="lead" x1="168" y1="${y1}" x2="138" y2="${y1}" stroke-width="2.4"/><line class="lead" x1="168" y1="${y2}" x2="138" y2="${y2}" stroke-width="2.4"/>
+      ${closed?`<line x1="138" y1="${y1}" x2="138" y2="${y2}" stroke="${nc?'#f472b6':'#a855f7'}" stroke-width="3" stroke-linecap="round"/>`:`<line x1="138" y1="${y2}" x2="128" y2="${y1+4}" stroke="${nc?'#f472b6':'#a855f7'}" stroke-width="2.8" stroke-linecap="round"/>`}
+      ${nc?`<line x1="138" y1="${y1}" x2="132" y2="${y1}" stroke="#f472b6" stroke-width="2"/>`:''}`;};
+    return `<rect x="2" y="6" width="164" height="100" rx="8" fill="#111a2c" stroke="${on?'#fbbf24':'#1e2a44'}" stroke-width="1.5"/>
+    <line class="lead" x1="0" y1="30" x2="24" y2="30" stroke-width="3"/><line class="lead" x1="0" y1="82" x2="24" y2="82" stroke-width="3"/>
+    <line x1="24" y1="30" x2="24" y2="40" stroke="${col}" stroke-width="2.4"/><line x1="24" y1="72" x2="24" y2="82" stroke="${col}" stroke-width="2.4"/>
+    <rect x="14" y="40" width="20" height="32" rx="2" fill="${on?'rgba(251,191,36,.18)':'none'}" stroke="${col}" stroke-width="2.4"/>
+    <text x="6" y="24" fill="#60a5fa" font-size="9" font-weight="800">A1</text><text x="6" y="98" fill="#60a5fa" font-size="9" font-weight="800">A2</text>
+    ${pole(62)}${pole(92)}
+    <text x="46" y="16" fill="#94a3b8" font-size="8" font-weight="700">1L1</text><text x="96" y="16" fill="#94a3b8" font-size="8" font-weight="700">3L2</text>
+    <text x="46" y="102" fill="#94a3b8" font-size="8" font-weight="700">2T1</text><text x="96" y="102" fill="#94a3b8" font-size="8" font-weight="700">4T2</text>
+    ${aux(20,44,false)}${aux(68,92,true)}
+    <text x="146" y="16" fill="#c084fc" font-size="8" font-weight="800">13</text><text x="146" y="54" fill="#c084fc" font-size="8" font-weight="800">14</text>
+    <text x="146" y="64" fill="#f9a8d4" font-size="8" font-weight="800">21</text><text x="146" y="102" fill="#f9a8d4" font-size="8" font-weight="800">22</text>
+    <line x1="34" y1="57" x2="138" y2="57" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 4"/>
+    <text x="112" y="40" text-anchor="middle" fill="${on?'#fcd34d':'#64748b'}" font-size="12" font-weight="800">KM</text>
+    <text x="112" y="84" text-anchor="middle" fill="#64748b" font-size="8">${(c.props&&c.props.U)||230} В</text>`;
   }
 });
+
+/* motor: show the direction of rotation (it reverses when the current does) */
+(function(){
+  const base=DEFS.motor.draw;
+  DEFS.motor.draw=function(c,s){
+    const run=s.motors&&s.motors.has(c.id),dir=s.motorDir&&s.motorDir[c.id];
+    let h=base(c,s);
+    if(run&&dir)h+=`<text x="96" y="16" text-anchor="middle" fill="#22d3ee" font-size="15" font-weight="800">${dir>0?'↻':'↺'}</text><text x="20" y="16" text-anchor="middle" fill="#67e8f9" font-size="8.5" font-weight="800">${dir>0?'ВПЕРЁД':'НАЗАД'}</text>`;
+    return h;
+  };
+})();
+
+/* two-way (pass-through) switch: light from two places */
+DEFS.switch2={
+  name:'Проходной выключатель',code:'SA',cat:'home',w:110,h:64,terms:[{x:0,y:32},{x:110,y:16},{x:110,y:48}],
+  termsDesc:['Общий контакт (L или к лампе)','Перекидной 1 (к другому выключателю)','Перекидной 2 (к другому выключателю)'],
+  info:'Проходной выключатель (переключатель) перекидывает общий контакт с вывода 1 на вывод 2. Два таких выключателя, соединённые двумя «перекидными» проводами, позволяют включать и выключать свет из двух мест — у входа и у кровати, внизу и наверху лестницы. Двойной клик — переключить.',
+  draw(c,s){const p=c.on?48:16;return `${BOX(110,64)}
+    <line class="lead" x1="0" y1="32" x2="32" y2="32" stroke-width="3"/>
+    <line class="lead" x1="80" y1="16" x2="110" y2="16" stroke-width="3"/><line class="lead" x1="80" y1="48" x2="110" y2="48" stroke-width="3"/>
+    ${PIN(32,32)}${PIN(80,16)}${PIN(80,48)}
+    <line x1="32" y1="32" x2="78" y2="${p}" class="stroke-accent" stroke-width="3.6" stroke-linecap="round"/>
+    <text x="92" y="12" fill="#94a3b8" font-size="8.5" font-weight="800">1</text><text x="92" y="62" fill="#94a3b8" font-size="8.5" font-weight="800">2</text>
+    <text x="40" y="58" fill="#64748b" font-size="8.5" font-weight="700">⇄ ${c.on?'на 2':'на 1'}</text>`;}
+};
 
 Object.assign(DEFS,{
 mains:{

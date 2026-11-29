@@ -10,6 +10,7 @@ HTML_BODY = r"""
     <nav class="tabs">
       <button class="tab-main active" data-p="builder" onclick="goPage('builder')">🛠 Конструктор</button>
       <button class="tab-main special" data-p="anatomy3d" onclick="goPage('anatomy3d')">🔬 3D Анатомия аппаратов</button>
+      <button class="tab-main special" data-p="board" onclick="goPage('board')">🧰 Щиток</button>
       <button class="tab-main" data-p="theory" onclick="goPage('theory')">⚡ Законы и формулы</button>
       <button class="tab-main" data-p="labs" onclick="goPage('labs')">🎓 Задания</button>
       <button class="tab-main" data-p="calc" onclick="goPage('calc')">🧮 Расчёт</button>
@@ -53,6 +54,8 @@ HTML_BODY = r"""
             <button onclick="loadExample(8)" style="color:#fde68a">🔁 Пуск двигателя <small>пускатель, самоподхват, тепловое реле</small></button>
             <button onclick="loadExample(9)" style="color:#c4b5fd">🛡 УЗО и розетка <small>счётчик, автомат, УЗО, PE</small></button>
             <button onclick="loadExample(10)" style="color:#fca5a5">🧍 Касание фазы <small>человек и УЗО</small></button>
+            <button onclick="loadExample(11)" style="color:#fde68a">🔄 Реверс двигателя <small>два пускателя, блокировка 21–22</small></button>
+            <button onclick="loadExample(12)" style="color:#a5f3fc">💡 Свет из двух мест <small>проходные выключатели</small></button>
           </div>
         </div>
         <button class="tb" onclick="clearAll()" style="color:var(--red)">✖ Очистить</button>
@@ -202,6 +205,20 @@ HTML_BODY = r"""
 <section class="page" id="page-theory">
   <div class="page-head"><h1>⚡ Законы, формулы и электробезопасность</h1><p>Фундамент электротехники: Закон Ома, полярность (Катод/Анод), защитное заземление PE и переменный ток</p></div>
   <div id="theoryWrap"></div>
+</section>
+
+<!-- APARTMENT BOARD PAGE -->
+<section class="page" id="page-board">
+  <div class="an-page bd-page">
+    <div class="an-header">
+      <div class="an-title-wrap"><span class="an-step">ПРАКТИКА · КВАРТИРНЫЙ ЩИТОК</span><h2 class="an-title">Собери щиток квартиры</h2></div>
+      <div class="an-metric-badge bd-task">Ввод ~230 В → вводной автомат → счётчик → УЗО 30 мА → группы: свет 3×1,5 · розетки 3×2,5 · плита 3×6</div>
+    </div>
+    <div class="an-body">
+      <div class="an-viewport" id="bdViewport"><canvas id="bdCanvas"></canvas><div class="an-tip" id="bdTip"></div></div>
+      <aside class="an-side"><div class="an-side-head"><span>🧰 Сборка щитка</span></div><div class="an-side-scroll" id="bdSide"></div></aside>
+    </div>
+  </div>
 </section>
 
 <!-- CALCULATOR PAGE -->

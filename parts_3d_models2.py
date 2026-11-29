@@ -269,7 +269,7 @@ function createMotorModel(o){
   let speed=0;
   g.userData.anims.push((dt,t,st)=>{
     const target=st.stalled?0:(st.running?1:0);
-    speed=approach(speed,target,dt,st.running?1.6:0.9);rotor.rotation.x+=speed*dt*18;
+    speed=approach(speed,target,dt,st.running?1.6:0.9);rotor.rotation.x+=speed*dt*18*(st.dir<0?-1:1);
     windMat.emissiveIntensity=approach(windMat.emissiveIntensity,st.stalled&&st.running?0.9:0,dt,1.5);
     g.userData.isRunning=false; // rotation handled here, not by the workbench loop
   });

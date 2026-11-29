@@ -284,7 +284,7 @@ function createHumanModel(o){
 
 const MODEL_EXTRA={
   rcd:createRCDModel,thermal:createThermalModel,socket:createSocketModel,wallswitch:createWallSwitchModel,
-  wago:createWagoModel,meter:createMeterBoxModel,human:createHumanModel,
+  wago:createWagoModel,switch2:createWallSwitchModel,meter:createMeterBoxModel,human:createHumanModel,
   button_nc:o=>createButtonModel(Object.assign({},o,{color:'red',nc:true})),
   mains:o=>createMainsBlockModel('~230 В  50 Гц')
 };

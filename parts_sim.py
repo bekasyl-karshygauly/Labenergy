@@ -56,6 +56,7 @@ function analyzeDC(relayOn,diodeOn){
       case 'socket':resistors.push({id:c.id,kind:'socket',a:K(c.id,0),b:K(c.id,1),R:Math.max(1,+c.props.R||529)});
         if(c.props.fault)resistors.push({id:c.id,kind:'fault',a:K(c.id,0),b:K(c.id,2),R:1});break;
       case 'wallswitch':sw(c.on);break;
+      case 'switch2':uni(K(c.id,0),K(c.id,c.on?2:1));break;
       case 'button_nc':sw(!c.on);break;
       case 'wago':uni(K(c.id,0),K(c.id,1));uni(K(c.id,1),K(c.id,2));break;
       case 'meter':resistors.push({id:c.id,kind:'meter',a:K(c.id,0),b:K(c.id,1),R:0.005});break;
@@ -68,7 +69,7 @@ function analyzeDC(relayOn,diodeOn){
       case 'relay':resistors.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:120});
         if(relayOn[c.id])uni(K(c.id,2),K(c.id,3));else openList.push({id:c.id,label:c.label,kind:'relaycontact'});break;
       case 'contactor':{const U=+c.props.U||230;resistors.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:Math.max(1,U*U/8)});
-        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));}else openList.push({id:c.id,label:c.label,kind:'contactorcontact'});break;}
+        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));uni(K(c.id,6),K(c.id,7));}else{uni(K(c.id,8),K(c.id,9));openList.push({id:c.id,label:c.label,kind:'contactorcontact'});}break;}
       case 'switch':sw(c.on);break;
       case 'button':sw(c.on);break;
       case 'breaker':if(c.on&&!c.tripped)resistors.push({id:c.id,kind:'breaker',a:K(c.id,0),b:K(c.id,1),R:0.005});else openList.push({id:c.id,label:c.label,kind:'breaker'});break;
@@ -188,6 +189,7 @@ function simulateTD(relayOn){
       case 'socket':resis.push({id:c.id,kind:'socket',a:K(c.id,0),b:K(c.id,1),R:Math.max(1,+c.props.R||529)});
         if(c.props.fault)resis.push({id:c.id,kind:'fault',a:K(c.id,0),b:K(c.id,2),R:1});break;
       case 'wallswitch':sw(c.on);break;
+      case 'switch2':uni(K(c.id,0),K(c.id,c.on?2:1));break;
       case 'button_nc':sw(!c.on);break;
       case 'wago':uni(K(c.id,0),K(c.id,1));uni(K(c.id,1),K(c.id,2));break;
       case 'meter':resis.push({id:c.id,kind:'meter',a:K(c.id,0),b:K(c.id,1),R:0.005});break;
@@ -201,7 +203,7 @@ function simulateTD(relayOn){
       case 'relay':resis.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:120});
         if(relayOn[c.id])uni(K(c.id,2),K(c.id,3));else openList.push({id:c.id,label:c.label,kind:'relaycontact'});break;
       case 'contactor':{const U=+c.props.U||230;resis.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:Math.max(1,U*U/8)});
-        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));}else openList.push({id:c.id,label:c.label,kind:'contactorcontact'});break;}
+        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));uni(K(c.id,6),K(c.id,7));}else{uni(K(c.id,8),K(c.id,9));openList.push({id:c.id,label:c.label,kind:'contactorcontact'});}break;}
       case 'switch':sw(c.on);break;
       case 'button':sw(c.on);break;
       case 'breaker':if(c.on&&!c.tripped)resis.push({id:c.id,kind:'breaker',a:K(c.id,0),b:K(c.id,1),R:0.005});else openList.push({id:c.id,label:c.label,kind:'breaker'});break;
@@ -423,7 +425,7 @@ function runSim(){
   }
 
   const lit=new Set(),motors=new Set(),leds=new Set(),diodesActive=new Set();
-  const bright={},readA={},readV={},readP={},humanI={};
+  const bright={},readA={},readV={},readP={},humanI={},motorDir={};
   const mainsSrc=res.battRes.find(b=>b.mains);
   const Unet=mainsSrc?230:(res.battRes[0]?(res.battRes[0].kind==='ac'?res.battRes[0].E/Math.SQRT2:res.battRes[0].E):0);
   res.elemRes.forEach(e=>{
@@ -431,7 +433,7 @@ function runSim(){
     if(e.kind==='meter')readP[e.id]=Math.round(I*Unet);
     if(e.kind==='human')humanI[e.id]=I;
     if(e.kind==='lamp'&&I>0.015){lit.add(e.id);bright[e.id]=Math.min(1,I/0.5);}
-    if(e.kind==='motor'&&I>0.02)motors.add(e.id);
+    if(e.kind==='motor'&&I>0.02){motors.add(e.id);motorDir[e.id]=e.current>=0?1:-1;}
     if(e.kind==='ammeter')readA[e.id]=fmt(I);
     if(e.kind==='voltmeter')readV[e.id]=fmt(Math.abs(e.voltage));
   });
@@ -479,7 +481,7 @@ function runSim(){
     Object.keys(readV).forEach(id=>{if(+readV[id]>0.05)msgs.push({type:'info',text:`📊 ${compById(id).label}: U = ${readV[id]} В`});});
     if(res.scopeData&&Object.keys(res.scopeData).some(id=>res.scopeData[id].vals.length>10))
       msgs.push({type:'info',text:'📺 Осциллограф записал сигнал — кликни по нему в конструкторе'});
-  }else if(tripLog.length){
+  }else if(tripLog.length||state.comps.some(c=>c.tripped)){
     msgs.push({type:'info',text:'🔌 Линия отключена защитой. Устрани причину, затем взведи аппарат двойным кликом (или кнопкой в инспекторе) и снова нажми «⚡ Питание».'});
   }else{
     msgs.push({type:'error',text:'❌ ОШИБКА: цепь разомкнута — ток не течёт, схема не включилась.'});
@@ -488,7 +490,7 @@ function runSim(){
   }
 
   simOut={
-    lit,motors,leds,diodesOn:diodesActive,relays:{...relayOn},bright,readA,readV,readP,humanI,trips:tripLog,
+    lit,motors,leds,diodesOn:diodesActive,relays:{...relayOn},bright,readA,readV,readP,humanI,motorDir,trips:tripLog,
     short:shortEver,protection,flowing:!shortEver&&totalI>0.008,liveWires:res.liveWires,
     peFault:res.peFault||new Set(),peCurrent:res.peCurrent||0,
     scopeData:res.scopeData||{},

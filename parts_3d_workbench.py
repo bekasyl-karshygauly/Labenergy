@@ -174,7 +174,7 @@ function update3DWorkbench(){
         readA:simOut&&simOut.readA&&simOut.readA[c.id],
         readV:simOut&&simOut.readV&&simOut.readV[c.id],
         tripped:c.tripped,on:c.on,blown:c.blown,fault:!!(c.props&&c.props.fault),plug:c.type==='socket',
-        power:simOut&&simOut.readP&&simOut.readP[c.id],energized:simOut&&simOut.relays&&simOut.relays[c.id]
+        power:simOut&&simOut.readP&&simOut.readP[c.id],energized:simOut&&simOut.relays&&simOut.relays[c.id],dir:simOut&&simOut.motorDir&&simOut.motorDir[c.id]
       }
     });
     // Coordinate mapping: 2D Canvas (1400x760) -> 3D Table

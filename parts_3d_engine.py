@@ -118,7 +118,7 @@ function onResizeAnatomy(){
 /* ---------- apparatus picker & steps ---------- */
 function buildAnatomyPicker(){
   const bar=$('anPickerBar');if(!bar)return;
-  bar.innerHTML=`<div class="an-pick-head">Выбери аппарат <small><span class="an-pick-lab">опыт</span> — есть стенд «Опыт в цепи»</small></div><div class="an-pick-grid">`+Object.keys(ANATOMY_DATA).map(t=>{const d=ANATOMY_DATA[t];
+  bar.innerHTML=`<div class="an-pick-head">Выбери аппарат <small><span class="an-pick-lab">опыт</span> — есть стенд «Опыт в цепи»</small></div><div class="an-pick-grid">`+Object.keys(ANATOMY_DATA).filter(t=>!ANATOMY_DATA[t].hidden).map(t=>{const d=ANATOMY_DATA[t];
     const nm=d.name.replace(/\s*\([^)]*\)\s*$/,'');
     return `<button class="an-pick-item ${t===anCurrentType?'active':''}" onclick="setAnatomyApparatus('${t}')"><b>${d.code}</b><span>${nm}</span>${anHasPractice(t)?'<i class="an-pick-lab">опыт</i>':''}</button>`;}).join('')+'</div>';
   const nmEl=$('anAppName');if(nmEl&&ANATOMY_DATA[anCurrentType])nmEl.textContent=ANATOMY_DATA[anCurrentType].name;

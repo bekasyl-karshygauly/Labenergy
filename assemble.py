@@ -23,6 +23,7 @@ from parts_ui2 import UI2_JS
 from parts_layout import LAYOUT_JS
 from parts_quiz import QUIZ_JS
 from parts_calc import CALC_JS
+from parts_board import BOARD_JS
 from parts_utils_export import UTILS_EXPORT_JS
 
 
@@ -83,6 +84,8 @@ def main():
 {QUIZ_JS}
 
 {CALC_JS}
+
+{BOARD_JS}
 
 {LAYOUT_JS}
 

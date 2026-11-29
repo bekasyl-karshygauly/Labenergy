@@ -31,7 +31,7 @@ function socketFault(id){
 const _toggleCompBase=toggleComp;
 toggleComp=function(id){
   const c=compById(id);if(!c)return;
-  if(c.type==='wallswitch'||c.type==='button_nc')c.on=!c.on;
+  if(c.type==='wallswitch'||c.type==='button_nc'||c.type==='switch2')c.on=!c.on;
   else if(c.type==='rcd'){if(c.tripped){c.tripped=false;c.on=true;toast('УЗО взведено');}else c.on=!c.on;}
   else if(c.type==='thermal'){if(!c.tripped){toast('Тепловое реле не сработало — сбрасывать нечего');return;}c.tripped=false;toast('🔄 Тепловое реле сброшено (Reset)');}
   else if(c.type==='led'&&c.blown){c.blown=false;toast('Светодиод заменён ✓');}
@@ -112,6 +112,68 @@ function buildRcdSocket(opts){
   if(!opts.noPE)exWire(ms,2,xs,2);
   return{ms,pi,qf,rcd,xs};
 }
+/* reversing starter: KM1 forward, KM2 reverse (phases swapped), electrical interlock via NC 21–22 */
+function buildReverse(opts){
+  opts=opts||{};
+  const ms=exAdd('mains',30,300),qf=exAdd('breaker',200,120,{In:16});
+  const km1=exAdd('contactor',560,80,{U:230}),km2=exAdd('contactor',900,80,{U:230}),m=exAdd('motor',760,430,{R:66});
+  const sb1=exAdd('button_nc',230,560),sb2=exAdd('button',480,500),sb3=exAdd('button',480,640);
+  exWire(ms,0,qf,0);
+  exWire(qf,1,km1,2);exWire(qf,1,km2,2);exWire(ms,1,km1,6);exWire(ms,1,km2,6);   // power from the line
+  exWire(km1,3,m,0);exWire(km1,7,m,1);                                          // KM1: L → A, N → B (вперёд)
+  exWire(km2,3,m,1);exWire(km2,7,m,0);                                          // KM2: L → B, N → A (назад)
+  exWire(qf,1,sb1,0);exWire(sb1,1,sb2,0);exWire(sb1,1,sb3,0);                   // СТОП → ВПЕРЁД / НАЗАД
+  if(opts.noLock){exWire(sb2,1,km1,0);exWire(sb3,1,km2,0);}
+  else{exWire(sb2,1,km2,8);exWire(km2,9,km1,0);exWire(sb3,1,km1,8);exWire(km1,9,km2,0);} // interlock 21–22
+  exWire(km1,1,ms,1);exWire(km2,1,ms,1);
+  exWire(km1,4,sb2,0);exWire(km1,5,sb2,1);exWire(km2,4,sb3,0);exWire(km2,5,sb3,1);   // self-hold 13–14
+  return{ms,qf,km1,km2,m,sb1,sb2,sb3};
+}
+/* light from two places: two pass-through switches joined by two traveller wires */
+function buildTwoWay(opts){
+  opts=opts||{};
+  const ms=exAdd('mains',30,300),qf=exAdd('breaker',200,140,{In:10});
+  const s1=exAdd('switch2',440,300),s2=exAdd('switch2',760,300),hl=exAdd('lamp',1060,300,{R:529});
+  s2.rot=180;
+  exWire(ms,0,qf,0);exWire(qf,1,s1,0);
+  if(opts.mixed){exWire(s1,1,s2,0);exWire(s1,2,s2,1);exWire(s2,2,hl,0);}
+  else{exWire(s1,1,s2,1);exWire(s1,2,s2,2);exWire(s2,0,hl,0);}
+  exWire(hl,1,ms,1);
+  return{ms,qf,s1,s2,hl};
+}
+/* does the lamp light for given switch positions? (connectivity through closed contacts) */
+function lampLitNow(){
+  const ms=byType('mains')[0],lamp=byType('lamp')[0];if(!ms||!lamp)return false;
+  const parent={},K=(c,t)=>c+'#'+t;
+  const find=k=>{if(!(k in parent))parent[k]=k;while(parent[k]!==k){parent[k]=parent[parent[k]];k=parent[k];}return k;};
+  const uni=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[a]=b;};
+  state.wires.forEach(w=>uni(K(w.a.c,w.a.t),K(w.b.c,w.b.t)));
+  state.comps.forEach(c=>{
+    const j=(a,b)=>uni(K(c.id,a),K(c.id,b));
+    if(c.type==='wago'){j(0,1);j(1,2);}
+    if(c.type==='switch2')j(0,c.on?2:1);
+    if((c.type==='switch'||c.type==='wallswitch')&&c.on)j(0,1);
+    if(c.type==='breaker'&&c.on&&!c.tripped)j(0,1);
+    if(c.type==='fuse'&&!c.blown)j(0,1);
+    if(c.type==='meter')j(0,1);
+    if(c.type==='rcd'&&c.on&&!c.tripped){j(0,2);j(1,3);}
+  });
+  const L=find(K(ms.id,0)),N=find(K(ms.id,1)),a=find(K(lamp.id,0)),b=find(K(lamp.id,1));
+  return (a===L&&b===N)||(a===N&&b===L);
+}
+/* a correct two-way circuit: flipping EITHER switch always changes the lamp */
+function passthroughOK(){
+  const sw=byType('switch2');if(sw.length<2||!byType('lamp').length)return false;
+  const keep=sw.map(x=>x.on),res={};
+  [false,true].forEach(a=>[false,true].forEach(b=>{sw[0].on=a;sw[1].on=b;res[a+'|'+b]=lampLitNow();}));
+  sw.forEach((x,i)=>x.on=keep[i]);
+  const f=(a,b)=>res[a+'|'+b];
+  return [false,true].every(a=>[false,true].every(b=>f(a,b)!==f(!a,b)&&f(a,b)!==f(a,!b)));
+}
+function interlockWired(){
+  const km=byType('contactor'),n=netKeys();
+  return km.length>=2&&km.every(k=>n.wired(k.id,8)&&n.wired(k.id,9));
+}
 const _loadExampleBase=loadExample;
 loadExample=function(n){
   if(n<8)return _loadExampleBase(n);
@@ -130,6 +192,14 @@ loadExample=function(n){
     exWire(h,0,r.xs,0);exWire(h,1,g,0);
     setStatus([{type:'info',text:'📂 Касание фазы: человек одной рукой коснулся фазного провода у розетки, ногами стоит на земле. Нажми «⚡ Питание» — УЗО увидит утечку через тело и отключит.'},
       {type:'info',text:'👉 Потом удали УЗО QD1, соедини QF1 напрямую с розеткой и включи снова — увидишь, какой ток пойдёт через человека без УЗО.'}]);
+  }else if(n===11){
+    buildReverse();
+    setStatus([{type:'info',text:'📂 Реверс двигателя. KM1 подаёт фазу на вывод A двигателя (вперёд), KM2 — на вывод B (назад): пускатели меняют местами провода двигателя. SB1 — СТОП (NC), SB2 — ВПЕРЁД, SB3 — НАЗАД. У каждого пускателя самоподхват 13–14.'},
+      {type:'info',text:'🔒 Электрическая блокировка: в цепи катушки KM1 стоит NC-контакт 21–22 пускателя KM2, и наоборот. Нажми «⚡ Питание», затем ВПЕРЁД — двигатель крутится ↻. Попробуй нажать НАЗАД: ничего не будет, пока не нажмёшь СТОП.'}]);
+  }else if(n===12){
+    buildTwoWay();
+    setStatus([{type:'info',text:'📂 Свет из двух мест: фаза → общий контакт SA1 → два «перекидных» провода (1–1, 2–2) → общий контакт SA2 → лампа → ноль.'},
+      {type:'info',text:'👉 Нажми «⚡ Питание» и переключай любой выключатель двойным кликом: каждый из них включает и выключает лампу независимо от положения другого.'}]);
   }
   relabel();saveCircuit();render();
   if(currentViewMode==='3d')update3DWorkbench();
@@ -144,7 +214,13 @@ LABS.push(
 {id:'l15',icon:'🛡',t:'Задание 15. УЗО при пробое на корпус',d:'Розетка через автомат и УЗО, PE подключён. Устрой пробой на корпус — защита должна отключить линию.',ex:9,
  check:x=>x.comps.some(c=>c.type==='socket'&&c.props.fault)&&x.comps.some(c=>(c.type==='rcd'||c.type==='breaker')&&c.tripped)},
 {id:'l16',icon:'🧍',t:'Задание 16. УЗО спасает человека',d:'Человек касается фазы и стоит на земле. Добейся, чтобы УЗО отключило линию.',ex:10,
- check:x=>x.comps.some(c=>c.type==='human')&&x.comps.some(c=>c.type==='rcd'&&c.tripped)}
+ check:x=>x.comps.some(c=>c.type==='human')&&x.comps.some(c=>c.type==='rcd'&&c.tripped)},
+{id:'l17',icon:'🔄',t:'Задание 17. Реверс двигателя с блокировкой',d:'Два пускателя: KM1 — вперёд, KM2 — назад (меняют местами провода двигателя). Самоподхват у каждого и блокировка контактами 21–22. Двигатель должен работать после отпускания кнопки.',ex:11,
+ check:x=>x.sim&&x.sim.motors.size>=1&&!x.sim.short&&interlockWired()&&x.comps.filter(c=>c.type==='button').every(c=>!c.on)},
+{id:'board',icon:'🧰',t:'Задание 19. Собери квартирный щиток',d:'Во вкладке «Щиток»: вводной автомат, счётчик, УЗО и автоматы групп на DIN-рейке, провода, шины N и PE. Нажми там «Проверить щиток» — задание засчитается.',open:'board',
+ check:x=>!!labDone.board},
+{id:'l18',icon:'💡',t:'Задание 18. Свет из двух мест',d:'Два проходных выключателя и лампа. Каждый выключатель должен включать и выключать свет независимо от другого.',ex:12,
+ check:x=>passthroughOK()}
 );
 
 const FAULTS=[
@@ -169,7 +245,13 @@ const FAULTS=[
  check(x){return x.sim&&!x.sim.short&&x.sim.lit.size>=1&&Object.values(x.sim.readA||{}).some(v=>+v>0.05);}},
 {id:'f7',icon:'⏚',t:'Розетка без заземления',d:'В приборе пробой на корпус, но PE розетки никуда не подключён: корпус под 230 В, а защита молчит.',fix:'Соедини контакт PE розетки с PE ввода и включи питание — защита должна отключить линию.',
  build(){buildRcdSocket({fault:true,noPE:true});},
- check(x){const xs=byType('socket')[0],n=netKeys();return !!xs&&xs.props.fault&&n.wired(xs.id,2)&&state.comps.some(c=>(c.type==='rcd'||c.type==='breaker')&&c.tripped);}}
+ check(x){const xs=byType('socket')[0],n=netKeys();return !!xs&&xs.props.fault&&n.wired(xs.id,2)&&state.comps.some(c=>(c.type==='rcd'||c.type==='breaker')&&c.tripped);}},
+{id:'f8',icon:'🔄',t:'Реверс без блокировки',d:'Работает «вперёд», но если нажать «назад», не нажав СТОП, — включатся оба пускателя и через их контакты фаза замкнётся на ноль: КЗ.',fix:'В цепь катушки KM1 включи NC-контакт 21–22 пускателя KM2, а в цепь KM2 — контакт 21–22 пускателя KM1 (между кнопкой и выводом A1).',
+ build(){buildReverse({noLock:true});},
+ check(x){return interlockWired()&&x.sim&&!x.sim.short;}},
+{id:'f9',icon:'🔀',t:'Проходной: перепутан общий контакт',d:'Свет включается только при одном положении выключателей: «перекидной» провод попал на общий контакт второго выключателя.',fix:'К общему контакту SA2 подключи лампу, а его выводы 1 и 2 соедини с выводами 1 и 2 выключателя SA1.',
+ build(){buildTwoWay({mixed:true});},
+ check(x){return passthroughOK();}}
 ];
 function loadFault(id){
   const f=FAULTS.find(x=>x.id===id);if(!f)return;
@@ -196,7 +278,7 @@ renderLabs=function(){
       <div class="lab-status" id="labst-${l.id}">${labDone[l.id]?'✅ Выполнено':''}</div>
       <div class="lab-btns">${fault
         ?`<button class="lb" onclick="loadFault('${l.id}')">📂 Открыть схему с ошибкой</button><button class="lb primary" onclick="checkFault('${l.id}')">🔍 Проверить</button><button class="lb" onclick="showFix('${l.id}')">💡 Подсказка</button>`
-        :`<button class="lb primary" onclick="checkLab('${l.id}')">🔍 Проверить</button>${l.ex?`<button class="lb" onclick="loadExample(${l.ex});goPage('builder')">📂 Готовая схема</button>`:''}<button class="lb" onclick="goPage('builder')">🛠 В конструктор</button>`}</div>
+        :`<button class="lb primary" onclick="checkLab('${l.id}')">🔍 Проверить</button>${l.open?`<button class="lb" onclick="goPage('${l.open}')">🧰 Открыть щиток</button>`:''}${l.ex?`<button class="lb" onclick="loadExample(${l.ex});goPage('builder')">📂 Готовая схема</button>`:''}<button class="lb" onclick="goPage('builder')">🛠 В конструктор</button>`}</div>
     </div>`;
   const done=LABS.filter(l=>labDone[l.id]).length+FAULTS.filter(f=>labDone[f.id]).length,total=LABS.length+FAULTS.length;
   $('labsWrap').innerHTML=`
