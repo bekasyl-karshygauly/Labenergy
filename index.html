@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Labenergy — 3D лаборатория и тренажёр электрика</title>
-<meta name="description" content="Labenergy (ЭнергоЛаб) — интерактивный 3D-тренажёр электрика: конструктор схем с симуляцией, 3D-анатомия аппаратов, опыты в цепи, задания «найди ошибку», расчёт кабеля и тест.">
+<meta name="description" content="Labenergy — интерактивный 3D-тренажёр электрика: конструктор схем с симуляцией, 3D-анатомия аппаратов, опыты в цепи, задания «найди ошибку», расчёт кабеля и тест.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230ea5e9'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
@@ -642,7 +642,7 @@ body.focus-mode .lib,body.focus-mode .inspector{display:none}
 
 <header class="header">
   <div class="hwrap">
-    <div class="logo"><div class="logo-badge">⚡</div><div><b>ЭнергоЛаб</b><small>интерактивный тренажёр электрика</small></div></div>
+    <div class="logo"><div class="logo-badge">⚡</div><div><b>Labenergy</b><small>интерактивный тренажёр электрика</small></div></div>
     <nav class="tabs">
       <button class="tab-main active" data-p="builder" onclick="goPage('builder')">🛠 Конструктор</button>
       <button class="tab-main special" data-p="anatomy3d" onclick="goPage('anatomy3d')">🔬 3D Анатомия аппаратов</button>
@@ -987,7 +987,7 @@ function exportSPICE(){
     return nodeMap[r];
   };
 
-  const lines=['* ============================================','* Экспорт из ЭнергоЛаб (SPICE netlist)',
+  const lines=['* ============================================','* Экспорт из Labenergy (SPICE netlist)',
     '* Совместимо: Multisim / LTspice / Proteus','* Узел 0 — Заземление (PE / Ground)',
     '* ============================================'];
   const cnt={};const nm=p=>{cnt[p]=(cnt[p]||0)+1;return p+cnt[p];};
@@ -1030,10 +1030,10 @@ function exportPDFPrint(){
   const clone=prepareSvgForExport();
   const svgStr=new XMLSerializer().serializeToString(clone);
   const w=window.open('','_blank');if(!w){toast('⚠️ Разреши всплывающие окна');return;}
-  w.document.write(`<!DOCTYPE html><html><head><title>ЭнергоЛаб — схема</title><style>
+  w.document.write(`<!DOCTYPE html><html><head><title>Labenergy — схема</title><style>
     body{margin:0;padding:24px;font-family:Arial,sans-serif;background:#fff;color:#111}
     svg{width:100%;height:auto;display:block}
-  </style></head><body><h2>⚡ ЭнергоЛаб — схема</h2>${svgStr}</body></html>`);
+  </style></head><body><h2>⚡ Labenergy — схема</h2>${svgStr}</body></html>`);
   w.document.close();w.focus();
   setTimeout(()=>{w.print();},400);closeExportMenu();
 }

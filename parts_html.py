@@ -6,7 +6,7 @@ HTML structure for EnergoLab with 3D Workbench, 3D Anatomy Mode, and Grounding.
 HTML_BODY = r"""
 <header class="header">
   <div class="hwrap">
-    <div class="logo"><div class="logo-badge">⚡</div><div><b>ЭнергоЛаб</b><small>интерактивный тренажёр электрика</small></div></div>
+    <div class="logo"><div class="logo-badge">⚡</div><div><b>Labenergy</b><small>интерактивный тренажёр электрика</small></div></div>
     <nav class="tabs">
       <button class="tab-main active" data-p="builder" onclick="goPage('builder')">🛠 Конструктор</button>
       <button class="tab-main special" data-p="anatomy3d" onclick="goPage('anatomy3d')">🔬 3D Анатомия аппаратов</button>

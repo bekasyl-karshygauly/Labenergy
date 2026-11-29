@@ -128,7 +128,7 @@ function exportSPICE(){
     return nodeMap[r];
   };
 
-  const lines=['* ============================================','* Экспорт из ЭнергоЛаб (SPICE netlist)',
+  const lines=['* ============================================','* Экспорт из Labenergy (SPICE netlist)',
     '* Совместимо: Multisim / LTspice / Proteus','* Узел 0 — Заземление (PE / Ground)',
     '* ============================================'];
   const cnt={};const nm=p=>{cnt[p]=(cnt[p]||0)+1;return p+cnt[p];};
@@ -171,10 +171,10 @@ function exportPDFPrint(){
   const clone=prepareSvgForExport();
   const svgStr=new XMLSerializer().serializeToString(clone);
   const w=window.open('','_blank');if(!w){toast('⚠️ Разреши всплывающие окна');return;}
-  w.document.write(`<!DOCTYPE html><html><head><title>ЭнергоЛаб — схема</title><style>
+  w.document.write(`<!DOCTYPE html><html><head><title>Labenergy — схема</title><style>
     body{margin:0;padding:24px;font-family:Arial,sans-serif;background:#fff;color:#111}
     svg{width:100%;height:auto;display:block}
-  </style></head><body><h2>⚡ ЭнергоЛаб — схема</h2>${svgStr}</body></html>`);
+  </style></head><body><h2>⚡ Labenergy — схема</h2>${svgStr}</body></html>`);
   w.document.close();w.focus();
   setTimeout(()=>{w.print();},400);closeExportMenu();
 }

@@ -27,7 +27,7 @@ from parts_utils_export import UTILS_EXPORT_JS
 
 
 def main():
-    print("Assembling EnergoLab HTML application...")
+    print("Assembling Labenergy HTML application...")
 
     html = f"""<!DOCTYPE html>
 <html lang="ru">
@@ -35,7 +35,7 @@ def main():
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Labenergy — 3D лаборатория и тренажёр электрика</title>
-<meta name="description" content="Labenergy (ЭнергоЛаб) — интерактивный 3D-тренажёр электрика: конструктор схем с симуляцией, 3D-анатомия аппаратов, опыты в цепи, задания «найди ошибку», расчёт кабеля и тест.">
+<meta name="description" content="Labenergy — интерактивный 3D-тренажёр электрика: конструктор схем с симуляцией, 3D-анатомия аппаратов, опыты в цепи, задания «найди ошибку», расчёт кабеля и тест.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230ea5e9'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
