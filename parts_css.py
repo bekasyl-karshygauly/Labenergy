@@ -525,13 +525,18 @@ body.focus-mode .lib,body.focus-mode .inspector{display:none}
 .an-pr-status-card{margin-bottom:10px}
 
 @media(max-width:1200px){
-  .builder{height:auto}
+  .builder{height:auto;grid-template-rows:none}
+  .lib{height:auto;max-height:calc(100vh - var(--hdrH) - 24px)}
+  .inspector{height:auto}
   .canvas-col{height:auto}
   .canvas-wrap{flex:none;height:calc(100vh - var(--hdrH) - 160px);min-height:420px}
   body:has(#page-builder.active){overflow:auto}
   .an-side{width:320px}
 }
 @media(max-width:820px){
+  .lib{max-height:none;align-items:flex-start}
+  .lib-grid{display:flex;flex-direction:row;gap:8px}
+  .lib-item{min-width:98px;flex-shrink:0}
   body:has(#page-anatomy3d.active){overflow:auto}
   .an-page{height:auto}
   .an-body{flex-direction:column}
