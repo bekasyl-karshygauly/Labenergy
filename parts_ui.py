@@ -21,12 +21,14 @@ function wirePath(p,q){
 function compById(id){return state.comps.find(c=>c.id===id);}
 
 function render(){
+  const roles=wireRoles(),paths=routeWires(),mainsNet=state.comps.some(c=>c.type==='mains'||c.type==='mains3');
   $('wiresG').innerHTML=state.wires.map(w=>{
     const a=compById(w.a.c),b=compById(w.b.c);if(!a||!b)return '';
-    const isGround=a.type==='ground'||a.type==='pe_bus'||b.type==='ground'||b.type==='pe_bus';
+    const role=roles[w.id],isGround=role==='PE',ph=mainsNet&&role&&!isGround?'ph-'+role:'';
     const live=simOut&&simOut.liveWires&&simOut.liveWires.has(w.id);
     const flow=simOut&&simOut.flowing&&live;
-    return `<path class="wire ${isGround?'pe':''} ${live?'live':''} ${flow?'flow':''}" data-wid="${w.id}" d="${wirePath(termGlobal(a,w.a.t),termGlobal(b,w.b.t))}"/>`;
+    const path=paths[w.id];
+    return `${ph==='ph-L2'?`<path class="wire-case" d="${path}"/>`:''}<path class="wire ${isGround?'pe':''} ${ph} ${live?'live':''} ${flow?'flow':''}" data-wid="${w.id}" d="${path}"/>`;
   }).join('');
 
   $('compsG').innerHTML=state.comps.map(c=>{
@@ -39,7 +41,7 @@ function render(){
         const desc=(d.termsDesc&&d.termsDesc[i])||'';
         return `<circle class="term ${hl?'term-hl':''}" data-id="${c.id}" data-t="${i}" cx="${t.x}" cy="${t.y}" r="${hl?6.5:5}"><title>${desc}</title></circle>`;
       }).join('')}
-      <text class="comp-label" x="${d.w/2}" y="${d.h+13}" text-anchor="middle">${c.label}</text></g>`;
+      <text class="comp-label" x="${d.lx||d.w/2}" y="${d.h+13}" text-anchor="middle">${c.label}</text></g>`;
   }).join('');
 
   $('canvasHint').style.display=state.comps.length?'none':'';

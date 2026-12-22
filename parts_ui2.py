@@ -12,7 +12,11 @@ function momentaryPress(id){
   c.on=true;if(simOut)runSim();else render();
   if(currentViewMode==='3d')update3DWorkbench();
   clearTimeout(momentaryPress.t);
-  momentaryPress.t=setTimeout(()=>{c.on=false;if(simOut)runSim();else render();if(currentViewMode==='3d')update3DWorkbench();},700);
+  momentaryPress.t=setTimeout(()=>{
+    const trips=(simOut&&simOut.trips)||[];c.on=false;if(simOut)runSim();else render();
+    // the reason of a trip must stay readable after the button is released
+    if(trips.length&&simOut&&!simOut.trips.length)$('statusbar').insertAdjacentHTML('afterbegin',trips.map(m=>`<div class="msg ${m.type}">${m.text}</div>`).join(''));
+    if(currentViewMode==='3d')update3DWorkbench();},700);
 }
 function rcdTest(id){
   const c=compById(id);if(!c||!c.on||c.tripped){toast('Сначала включи УЗО');return;}

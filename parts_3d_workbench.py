@@ -170,7 +170,8 @@ function update3DWorkbench(){
     const model=buildProcedural3DModel(c.type,{
       state:{
         lit:simOut&&simOut.lit&&simOut.lit.has(c.id),
-        motors:simOut&&simOut.motors&&simOut.motors.has(c.id),
+        motors:simOut&&((simOut.motors&&simOut.motors.has(c.id))||(simOut.motor3&&simOut.motor3[c.id]&&simOut.motor3[c.id].st==='locked')),
+        stalled:!!(simOut&&simOut.motor3&&simOut.motor3[c.id]&&simOut.motor3[c.id].st==='locked'),
         readA:simOut&&simOut.readA&&simOut.readA[c.id],
         readV:simOut&&simOut.readV&&simOut.readV[c.id],
         tripped:c.tripped,on:c.on,blown:c.blown,fault:!!(c.props&&c.props.fault),plug:c.type==='socket',
@@ -196,6 +197,7 @@ function update3DWorkbench(){
   wbFitIds=ids.join(',');
 
   // 2. Build 3D Wires (realistic insulated cables & animated particles)
+  const roles=wireRoles();
   state.wires.forEach(w=>{
     const cA=compById(w.a.c), cB=compById(w.b.c);
     const m1=compMeshMap[w.a.c], m2=compMeshMap[w.b.c];
@@ -220,14 +222,8 @@ function update3DWorkbench(){
     ]);
 
     // Cable Material & Color
-    let wireMat=M3D.plastics.blueTerminal;
-    const isGroundWire=cA.type==='ground'||cA.type==='pe_bus'||cB.type==='ground'||cB.type==='pe_bus';
+    const wireMat=wireMat3D(roles[w.id]);
     const isLive=simOut&&simOut.liveWires&&simOut.liveWires.has(w.id);
-
-    if(isGroundWire)wireMat=M3D.plastics.greenGround;
-    else if(cA.type==='battery'&&w.a.t===1)wireMat=M3D.plastics.redTerminal;
-    else if(cB.type==='battery'&&w.b.t===1)wireMat=M3D.plastics.redTerminal;
-    else if(isLive)wireMat=M3D.plastics.pnBarrier;
 
     const tubeGeo=new THREE.TubeGeometry(spline,28,0.14,8,false);
     const tubeMesh=new THREE.Mesh(tubeGeo,wireMat);
@@ -235,7 +231,7 @@ function update3DWorkbench(){
 
     // Animated particles along wire
     if(isLive&&simOut&&simOut.flowing){
-      const ptsCount=16;
+      const ptsCount=Math.max(2,Math.min(16,Math.round(dist/1.6))); // sparse enough to see the insulation colour
       const partGeo=new THREE.SphereGeometry(0.18,8,8);
       const partMat=new THREE.MeshBasicMaterial({color:flowMode3D==='electrons'?0x38bdf8:0xfbbf24});
       for(let i=0;i<ptsCount;i++){

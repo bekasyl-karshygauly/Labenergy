@@ -24,6 +24,7 @@ from parts_layout import LAYOUT_JS
 from parts_quiz import QUIZ_JS
 from parts_calc import CALC_JS
 from parts_board import BOARD_JS
+from parts_3phase import PHASE3_JS
 from parts_utils_export import UTILS_EXPORT_JS
 
 
@@ -86,6 +87,8 @@ def main():
 {CALC_JS}
 
 {BOARD_JS}
+
+{PHASE3_JS}
 
 {LAYOUT_JS}
 

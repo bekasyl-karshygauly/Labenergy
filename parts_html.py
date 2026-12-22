@@ -54,8 +54,11 @@ HTML_BODY = r"""
             <button onclick="loadExample(8)" style="color:#fde68a">🔁 Пуск двигателя <small>пускатель, самоподхват, тепловое реле</small></button>
             <button onclick="loadExample(9)" style="color:#c4b5fd">🛡 УЗО и розетка <small>счётчик, автомат, УЗО, PE</small></button>
             <button onclick="loadExample(10)" style="color:#fca5a5">🧍 Касание фазы <small>человек и УЗО</small></button>
-            <button onclick="loadExample(11)" style="color:#fde68a">🔄 Реверс двигателя <small>два пускателя, блокировка 21–22</small></button>
+            <button onclick="loadExample(11)" style="color:#fde68a">🔄 Реверс двигателя <small>3 фазы, два пускателя, блокировка 21–22</small></button>
             <button onclick="loadExample(12)" style="color:#a5f3fc">💡 Свет из двух мест <small>проходные выключатели</small></button>
+            <div class="sep"></div>
+            <button onclick="loadExample(13)" style="color:#fdba74">🔺 Пуск двигателя 3 фазы <small>автомат 3P, пускатель, тепловое реле</small></button>
+            <button onclick="loadExample(14)" style="color:#fdba74">🔌 Обрыв нуля <small>три лампы звездой, 400/230 В</small></button>
           </div>
         </div>
         <button class="tb" onclick="clearAll()" style="color:var(--red)">✖ Очистить</button>
@@ -115,6 +118,7 @@ HTML_BODY = r"""
             <div class="leg-item"><span class="leg-dot red"></span><b>Анод (+):</b> приток тока в диодах, отдача e⁻ в батарее</div>
             <div class="leg-item"><span class="leg-dot blue"></span><b>Катод (−):</b> полоса на диоде, вылет e⁻</div>
             <div class="leg-item"><span class="leg-dot green"></span><b>Заземление (PE, 0 В):</b> шина и контур в грунте</div>
+            <div class="leg-item"><b>Провода:</b> L1 коричневый, L2 чёрный, L3 серый, N синий, PE жёлто-зелёный; у батареи «+» красный, «−» синий</div>
             <div class="leg-item"><span class="leg-dot gold"></span><b>Частицы:</b> скорость пропорциональна току I</div>
           </div>
         </div>

@@ -177,6 +177,10 @@ body.wire-mode #canvas{cursor:crosshair}body.place-mode #canvas{cursor:copy}body
 .wire.live{stroke:#22d3ee}
 .wire.flow{stroke:#22d3ee;stroke-dasharray:10 7;animation:dashflow .8s linear infinite}
 .wire.pe{stroke:#22c55e;stroke-dasharray:6 4}
+/* mains wiring keeps the real insulation colours: L1 brown, L2 black (light outline), L3 grey, N blue */
+.wire.ph-L1{stroke:#c98446}.wire.ph-L2{stroke:#0b0f17}.wire.ph-L3{stroke:#a3adbd}.wire.ph-N{stroke:#3b82f6}
+.wire-case{stroke:#94a3b8;stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.wire[class*="ph-"]:hover{stroke:#f87171}
 @keyframes dashflow{to{stroke-dashoffset:-17}}
 .rotor{transform-box:fill-box;transform-origin:center;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}

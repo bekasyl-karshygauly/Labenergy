@@ -37,8 +37,8 @@ function analyzeDC(relayOn,diodeOn){
     });
   }
   // mains input (TN-C-S): its PE terminal is bonded to the earth electrodes
-  const mainsComps=state.comps.filter(c=>c.type==='mains');
-  mainsComps.forEach(mc=>{if(groundComps.length)uni(K(mc.id,2),K(groundComps[0].id,0));});
+  const mainsComps=state.comps.filter(c=>c.type==='mains'||c.type==='mains3');
+  mainsComps.forEach(mc=>{if(groundComps.length)uni(K(mc.id,mc.type==='mains3'?4:2),K(groundComps[0].id,0));});
 
   const resistors=[],batteries=[],openList=[];
   const RR=(c,kind,r)=>resistors.push({id:c.id,kind,a:K(c.id,0),b:K(c.id,1),R:Math.max(1e-3,r)});
@@ -69,11 +69,11 @@ function analyzeDC(relayOn,diodeOn){
       case 'relay':resistors.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:120});
         if(relayOn[c.id])uni(K(c.id,2),K(c.id,3));else openList.push({id:c.id,label:c.label,kind:'relaycontact'});break;
       case 'contactor':{const U=+c.props.U||230;resistors.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:Math.max(1,U*U/8)});
-        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));uni(K(c.id,6),K(c.id,7));}else{uni(K(c.id,8),K(c.id,9));openList.push({id:c.id,label:c.label,kind:'contactorcontact'});}break;}
+        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));uni(K(c.id,6),K(c.id,7));uni(K(c.id,10),K(c.id,11));}else{uni(K(c.id,8),K(c.id,9));openList.push({id:c.id,label:c.label,kind:'contactorcontact'});}break;}
       case 'switch':sw(c.on);break;
       case 'button':sw(c.on);break;
       case 'breaker':if(c.on&&!c.tripped)resistors.push({id:c.id,kind:'breaker',a:K(c.id,0),b:K(c.id,1),R:0.005});else openList.push({id:c.id,label:c.label,kind:'breaker'});break;
-      case 'fuse':sw(!c.blown);break;
+      case 'fuse':if(!c.blown)RR(c,'fuse',0.005);else openList.push({id:c.id,label:c.label,kind:'fuse'});break;
       case 'diode':case 'led':if(c.blown){openList.push({id:c.id,label:c.label,kind:'ledblown'});break;}if(diodeOn[c.id])resistors.push({id:c.id,kind:c.type,a:K(c.id,0),b:K(c.id,1),R:0.8});
         else openList.push({id:c.id,label:c.label,kind:c.type});break;
       case 'capacitor':openList.push({id:c.id,label:c.label,kind:'capacitor'});break;
@@ -149,7 +149,8 @@ function analyzeDC(relayOn,diodeOn){
 }
 
 /* ================= SIMULATION: TIME-DOMAIN ================= */
-function simulateTD(relayOn){
+function simulateTD(relayOn,m3){
+  m3=m3||{};
   const parent={},K=(c,t)=>c+'#'+t;
   function find(k){if(!(k in parent))parent[k]=k;let r=k;while(parent[r]!==r)r=parent[r];let cur=k;while(parent[cur]!==r){const nx=parent[cur];parent[cur]=r;cur=nx;}return r;}
   function uni(a,b){a=find(a);b=find(b);if(a!==b)parent[a]=b;}
@@ -169,8 +170,8 @@ function simulateTD(relayOn){
     });
   }
   // mains input (TN-C-S): its PE terminal is bonded to the earth electrodes
-  const mainsComps=state.comps.filter(c=>c.type==='mains');
-  mainsComps.forEach(mc=>{if(groundComps.length)uni(K(mc.id,2),K(groundComps[0].id,0));});
+  const mainsComps=state.comps.filter(c=>c.type==='mains'||c.type==='mains3');
+  mainsComps.forEach(mc=>{if(groundComps.length)uni(K(mc.id,mc.type==='mains3'?4:2),K(groundComps[0].id,0));});
 
   const resis=[],srcs=[],caps=[],inds=[],scopes=[],diodes=[],openList=[];
   const RR=(c,kind,r)=>resis.push({id:c.id,kind,a:K(c.id,0),b:K(c.id,1),R:Math.max(0.005,r)});
@@ -182,6 +183,21 @@ function simulateTD(relayOn){
       case 'acsource':srcs.push({id:c.id,label:c.label,kind:'ac',kn:K(c.id,0),kp:K(c.id,1),E:+c.props.E||12,f:+c.props.f||50,r:0.05});break;
       case 'mains':srcs.push({id:c.id,label:c.label,kind:'ac',kn:K(c.id,1),kp:K(c.id,0),E:325,f:50,r:0.08,mains:true});
         resis.push({id:c.id,kind:'pen',a:K(c.id,2),b:K(c.id,1),R:0.01});break;
+      // 400/230 V: three sources in star, shifted by 120°; a lost phase is simply not there
+      case 'mains3':[0,1,2].forEach(i=>{if(+c.props.lost===i+1)openList.push({id:c.id,label:c.label,kind:'phaselost'});
+          else srcs.push({id:c.id,label:c.label,kind:'ac',pole:i,kn:K(c.id,3),kp:K(c.id,i),E:325,f:50,ph:-i*2*Math.PI/3,r:0.08,mains:true});});
+        resis.push({id:c.id,kind:'pen',a:K(c.id,4),b:K(c.id,3),R:0.01});break;
+      case 'breaker3':if(c.on&&!c.tripped)[0,1,2].forEach(i=>resis.push({id:c.id,kind:'breaker3',pole:i,a:K(c.id,i),b:K(c.id,3+i),R:0.005}));
+        else openList.push({id:c.id,label:c.label,kind:'breaker'});break;
+      case 'thermal3':[0,1,2].forEach(i=>resis.push({id:c.id,kind:'thermal3',pole:i,a:K(c.id,i),b:K(c.id,3+i),R:0.005}));
+        if(!c.tripped)uni(K(c.id,6),K(c.id,7));else openList.push({id:c.id,label:c.label,kind:'thermalnc'});break;
+      case 'motor3':{
+        if(c.props.conn==='Y'){uni(K(c.id,3),K(c.id,4));uni(K(c.id,4),K(c.id,5));}
+        else if(c.props.conn==='D'){uni(K(c.id,0),K(c.id,5));uni(K(c.id,1),K(c.id,3));uni(K(c.id,2),K(c.id,4));}
+        if(c.blown){openList.push({id:c.id,label:c.label,kind:'motor3burnt'});break;}
+        const Z=motor3Rated(c).Z*(m3[c.id]?m3[c.id].mult:1);
+        [0,1,2].forEach(i=>resis.push({id:c.id,kind:'winding',pole:i,a:K(c.id,i),b:K(c.id,3+i),R:Z}));
+        if(c.props.fault)resis.push({id:c.id,kind:'fault',a:K(c.id,0),b:K(c.id,6),R:1});break;}
       case 'rcd':if(c.on&&!c.tripped){resis.push({id:c.id,kind:'rcdL',a:K(c.id,0),b:K(c.id,2),R:0.005});resis.push({id:c.id,kind:'rcdN',a:K(c.id,1),b:K(c.id,3),R:0.005});}
         else openList.push({id:c.id,label:c.label,kind:'rcd'});break;
       case 'thermal':resis.push({id:c.id,kind:'thermal',a:K(c.id,0),b:K(c.id,1),R:0.005});
@@ -203,11 +219,11 @@ function simulateTD(relayOn){
       case 'relay':resis.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:120});
         if(relayOn[c.id])uni(K(c.id,2),K(c.id,3));else openList.push({id:c.id,label:c.label,kind:'relaycontact'});break;
       case 'contactor':{const U=+c.props.U||230;resis.push({id:c.id,kind:'coil',a:K(c.id,0),b:K(c.id,1),R:Math.max(1,U*U/8)});
-        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));uni(K(c.id,6),K(c.id,7));}else{uni(K(c.id,8),K(c.id,9));openList.push({id:c.id,label:c.label,kind:'contactorcontact'});}break;}
+        if(relayOn[c.id]){uni(K(c.id,2),K(c.id,3));uni(K(c.id,4),K(c.id,5));uni(K(c.id,6),K(c.id,7));uni(K(c.id,10),K(c.id,11));}else{uni(K(c.id,8),K(c.id,9));openList.push({id:c.id,label:c.label,kind:'contactorcontact'});}break;}
       case 'switch':sw(c.on);break;
       case 'button':sw(c.on);break;
       case 'breaker':if(c.on&&!c.tripped)resis.push({id:c.id,kind:'breaker',a:K(c.id,0),b:K(c.id,1),R:0.005});else openList.push({id:c.id,label:c.label,kind:'breaker'});break;
-      case 'fuse':sw(!c.blown);break;
+      case 'fuse':if(!c.blown)RR(c,'fuse',0.005);else openList.push({id:c.id,label:c.label,kind:'fuse'});break;
       case 'diode':case 'led':if(c.blown){openList.push({id:c.id,label:c.label,kind:'ledblown'});break;}diodes.push({id:c.id,type:c.type,a:K(c.id,0),b:K(c.id,1)});break;
       case 'capacitor':caps.push({id:c.id,a:K(c.id,0),b:K(c.id,1),C:(+c.props.C||100)*1e-6});break;
       case 'inductor':inds.push({id:c.id,a:K(c.id,0),b:K(c.id,1),L:(+c.props.L||100)*1e-3});break;
@@ -242,6 +258,7 @@ function simulateTD(relayOn){
     if(inds.length)dt=Math.min(dt,Math.min(...inds.map(x=>x.L))/Rmin/40);
     dt=Math.min(Math.max(dt,1e-6),5e-4);
     tEnd=10*T;recFrom=8*T;
+    if(!caps.length&&!inds.length&&srcs.some(s=>s.ph!==undefined)){tEnd=2*T;recFrom=0;} // nothing to settle
   }else{
     const Cmax=caps.length?Math.max(...caps.map(x=>x.C)):0;
     const Lmax=inds.length?Math.max(...inds.map(x=>x.L)):0;
@@ -254,7 +271,7 @@ function simulateTD(relayOn){
   const decim=Math.max(1,Math.ceil(steps/1500));
   const capV=caps.map(()=>0),indI=inds.map(()=>0),dState=diodes.map(()=>false);
   const scopeBuf=scopes.map(()=>[]);
-  const acc=resis.map(()=>({s:0,n:0})),dacc=diodes.map(()=>({s:0,n:0})),sacc=srcs.map(()=>({s:0,n:0,peak:0}));
+  const acc=resis.map(()=>({s:0,n:0,re:0,im:0})),dacc=diodes.map(()=>({s:0,n:0})),sacc=srcs.map(()=>({s:0,n:0,peak:0}));
   const Gc=caps.map(x=>x.C/dt),Gl=inds.map(x=>dt/x.L);
 
   function buildSolve(t){
@@ -265,7 +282,7 @@ function simulateTD(relayOn){
     resis.forEach(r=>addG(r.a,r.b,1/r.R));
     srcs.forEach(s=>{
       const g=1/s.r;addG(s.kn,s.kp,g);
-      const e=s.kind==='ac'?s.E*Math.sin(2*Math.PI*s.f*t):s.E;
+      const e=s.kind==='ac'?s.E*Math.sin(2*Math.PI*s.f*t+(s.ph||0)):s.E;
       inj(s.kp,g*e);inj(s.kn,-g*e);
     });
     caps.forEach((c,i)=>{addG(c.a,c.b,Gc[i]);inj(c.a,Gc[i]*capV[i]);inj(c.b,-Gc[i]*capV[i]);});
@@ -291,16 +308,17 @@ function simulateTD(relayOn){
     inds.forEach((l,i)=>{indI[i]+=dt/l.L*(vk(l.a)-vk(l.b));});
     if(s%decim===0)scopes.forEach((sc,i)=>{scopeBuf[i].push(vk(sc.a)-vk(sc.b));});
     if(t>=recFrom){
-      resis.forEach((r,i)=>{const cur=(vk(r.a)-vk(r.b))/r.R;acc[i].s+=cur*cur;acc[i].n++;});
+      const sn=Math.sin(2*Math.PI*fUsed*t),cs=Math.cos(2*Math.PI*fUsed*t);
+      resis.forEach((r,i)=>{const cur=(vk(r.a)-vk(r.b))/r.R,q=acc[i];q.s+=cur*cur;q.n++;if(r.kind==='winding'){q.re+=cur*r.R*sn;q.im+=cur*r.R*cs;}});
       diodes.forEach((d,i)=>{const cur=dState[i]?(vk(d.a)-vk(d.b))/0.8:0;dacc[i].s+=cur*cur;dacc[i].n++;});
-      srcs.forEach((sr,i)=>{const e=sr.kind==='ac'?sr.E*Math.sin(2*Math.PI*sr.f*t):sr.E;
+      srcs.forEach((sr,i)=>{const e=sr.kind==='ac'?sr.E*Math.sin(2*Math.PI*sr.f*t+(sr.ph||0)):sr.E;
         const cur=(e-(vk(sr.kp)-vk(sr.kn)))/sr.r;
         sacc[i].s+=cur*cur;sacc[i].n++;sacc[i].peak=Math.max(sacc[i].peak,Math.abs(cur));});
     }
   }
 
-  const elemRes=resis.map((r,i)=>{const I=acc[i].n?Math.sqrt(acc[i].s/acc[i].n):0;return{...r,current:I,voltage:I*r.R};});
-  const battRes=srcs.map((s,i)=>({id:s.id,label:s.label,kind:s.kind,E:s.E,f:s.f,r:s.r,mains:s.mains,current:sacc[i].n?Math.sqrt(sacc[i].s/sacc[i].n):0,peak:sacc[i].peak}));
+  const elemRes=resis.map((r,i)=>{const I=acc[i].n?Math.sqrt(acc[i].s/acc[i].n):0;return{...r,current:I,voltage:I*r.R,re:acc[i].n?acc[i].re*Math.SQRT2/acc[i].n:0,im:acc[i].n?acc[i].im*Math.SQRT2/acc[i].n:0};});
+  const battRes=srcs.map((s,i)=>({id:s.id,label:s.label,kind:s.kind,pole:s.pole,E:s.E,f:s.f,r:s.r,mains:s.mains,current:sacc[i].n?Math.sqrt(sacc[i].s/sacc[i].n):0,peak:sacc[i].peak}));
   const short=battRes.some(b=>b.peak>b.E/(b.r*3));
   const diodesInfo=diodes.map((d,i)=>({id:d.id,type:d.type,on:dState[i],rms:dacc[i].n?Math.sqrt(dacc[i].s/dacc[i].n):0,current:dacc[i].n?Math.sqrt(dacc[i].s/dacc[i].n):0}));
   const scopeData={};scopes.forEach((sc,i)=>{scopeData[sc.id]={vals:scopeBuf[i],dt:dt*decim};});
@@ -325,6 +343,13 @@ function simulateTD(relayOn){
   return{elemRes,battRes,short,openList,diodesInfo,scopeData,liveWires,peFault,peCurrent,dynamic:true,hasAC,fUsed};
 }
 
+/* peak-to-peak swing of an oscilloscope record */
+function scopeMeasure(vals){
+  if(!vals||!vals.length)return null;
+  let lo=Infinity,hi=-Infinity;for(const v of vals){if(v<lo)lo=v;if(v>hi)hi=v;}
+  return{vpp:hi-lo,max:hi,min:lo};
+}
+
 /* ================= SIM RUNNER ================= */
 const KIND_NAMES={
   switch:'выключатель',button:'кнопка',breaker:'автомат',
@@ -333,25 +358,55 @@ const KIND_NAMES={
   capacitor:'конденсатор (блокирует постоянный ток)',
   diode:'диод (закрыт)',led:'светодиод (закрыт)',fuse:'предохранитель',
   rcd:'УЗО отключено',thermalnc:'контакт 95–96 теплового реле (сработало)',wallswitch:'выключатель',
-  button_nc:'кнопка СТОП нажата',ledblown:'светодиод сгорел'
+  button_nc:'кнопка СТОП нажата',ledblown:'светодиод сгорел',
+  phaselost:'обрыв фазы на вводе',motor3burnt:'обмотка двигателя сгорела'
 };
+
+/* Short circuit: only the devices the fault current actually flows through can open.
+   Of those in series the smallest rating goes first, so healthy lines stay on. */
+function tripOnShort(res){
+  const list=[];
+  state.comps.forEach(c=>{
+    if(!((c.type==='breaker'||c.type==='breaker3')&&c.on&&!c.tripped)&&!(c.type==='fuse'&&!c.blown))return;
+    const I=Math.max(0,...res.elemRes.filter(e=>e.id===c.id).map(e=>Math.abs(e.current)));
+    list.push({c,I,In:c.type==='fuse'?10:(+c.props.In||16)});
+  });
+  const Imax=Math.max(0,...list.map(x=>x.I)),path=list.filter(x=>x.I>=0.3*Imax&&x.I>1.45*x.In);
+  if(!path.length)return[];
+  const Imin=Math.min(...path.map(x=>x.In)),hit=path.filter(x=>x.In===Imin);
+  return hit.map(({c,I})=>{
+    if(c.type==='fuse')c.blown=true;else{c.tripped=true;c.on=false;c.tripWhy='kz';}
+    const rest=list.filter(x=>!hit.includes(x)).map(x=>x.c.label);
+    return{type:'warn',text:`🛡 ${c.label}: через него шёл ток КЗ ${fmt(I)} А — ${c.type==='fuse'?'вставка сгорела':'автомат отключил линию'}.${rest.length?' Не сработали: '+rest.join(', ')+'.':''}`};
+  });
+}
 
 /* Protection devices act after the circuit has been solved:
    breaker (overload > 1.45·In, instant > 5·In), RCD (|I_L| − |I_N| > IΔn),
    thermal relay (> 1.2·Iset), LED burns out above 80 mA. */
-function checkProtection(res){
+function checkProtection(res,m3){
   const out=[],byId={};
   res.elemRes.forEach(e=>{(byId[e.id]=byId[e.id]||[]).push(e);});
   const cur=(id,kind)=>{const e=(byId[id]||[]).find(x=>x.kind===kind);return e?Math.abs(e.current):0;};
   // the fast/selective devices act first (thermal relay before the line breaker, RCD on leakage),
   // the line breaker is checked only if nothing else has already broken the circuit
-  const order=[...state.comps.filter(c=>c.type!=='breaker'),...state.comps.filter(c=>c.type==='breaker')];
+  const isQF=c=>c.type==='breaker'||c.type==='breaker3',order=[...state.comps.filter(c=>!isQF(c)),...state.comps.filter(isQF)];
+  // a fault current opens the breaker at once, the bimetal of a thermal relay has no time to bend
+  const instant=state.comps.some(c=>isQF(c)&&c.on&&!c.tripped&&(byId[c.id]||[]).some(e=>Math.abs(e.current)>5*(+c.props.In||16)));
   for(const c of order){
-    if(c.type==='breaker'&&out.length)break;
+    if(isQF(c)&&out.length)break;
     if(c.type==='breaker'&&c.on&&!c.tripped){
       const I=cur(c.id,'breaker'),In=+c.props.In||16;
       if(I>5*In){c.tripped=true;c.on=false;c.tripWhy='kz';out.push({type:'error',text:`⚡ ${c.label}: ток ${fmt(I)} А больше 5·Iн (${5*In} А) — мгновенно сработал электромагнитный расцепитель (КЗ).`});}
       else if(I>1.45*In){c.tripped=true;c.on=false;c.tripWhy='over';out.push({type:'warn',text:`🔥 ${c.label}: ток ${fmt(I)} А больше 1,45·Iн (${fmt(1.45*In)} А) — нагрелся биметалл, сработал тепловой расцепитель (перегрузка). Проверь сечение провода и нагрузку.`});}
+    }
+    if(c.type==='breaker3'&&c.on&&!c.tripped){
+      const I=Math.max(0,...(byId[c.id]||[]).map(e=>Math.abs(e.current))),In=+c.props.In||16;
+      if(I>5*In||I>1.45*In){const kz=I>5*In;c.tripped=true;c.on=false;c.tripWhy=kz?'kz':'over';out.push({type:kz?'error':'warn',text:`${kz?'⚡':'🔥'} ${c.label}: ток ${fmt(I)} А больше ${kz?'5':'1,45'}·Iн — ${kz?'сработал электромагнитный':'сработал тепловой'} расцепитель, отключились все три фазы сразу.`});}
+    }
+    if(c.type==='thermal3'&&!c.tripped&&!instant){
+      const p=(byId[c.id]||[]).filter(e=>e.kind==='thermal3').map(e=>Math.abs(e.current)),I=Math.max(0,...p),Is=+c.props.Iset||4;
+      if(I>1.2*Is){c.tripped=true;out.push({type:'warn',text:`🌡 ${c.label} (тепловое реле): ток по фазам ${p.map(fmt).join(' / ')} А, а уставка ${fmt(Is)} А. Разомкнулся контакт 95–96.`});}
     }
     if(c.type==='rcd'&&c.on&&!c.tripped){
       const d=Math.abs(cur(c.id,'rcdL')-cur(c.id,'rcdN')),lim=(+c.props.Idn||30)/1000;
@@ -366,6 +421,8 @@ function checkProtection(res){
       if(I>0.08){c.blown=true;out.push({type:'error',text:`💥 ${c.label} сгорел: ток ${I>=1?fmt(I)+' А':Math.round(I*1000)+' мА'} при норме до 20 мА. Последовательно со светодиодом нужен резистор (R = (U − 2 В) / 0,02 А).`});}
     }
   }
+  // nothing has switched an overloaded three-phase motor off: its winding burns out
+  if(!out.length)out.push(...burnMotors3(res,m3));
   return out;
 }
 
@@ -374,31 +431,34 @@ function runSim(){
     setStatus([{type:'warn',text:'⚠️ Пустая схема — добавь элементы из библиотеки слева'}]);
     $('formulaBar').innerHTML='';return;
   }
-  const dynamic=state.comps.some(c=>c.type==='acsource'||c.type==='capacitor'||c.type==='inductor');
-  const relayOn={},diodeOn={};
+  const dynamic=state.comps.some(c=>c.type==='acsource'||c.type==='capacitor'||c.type==='inductor'||PH3_TYPES.has(c.type));
+  const relayOn={},diodeOn={},m3={},wasRunning={};
   state.comps.forEach(c=>{
     // relays remember their last position: that is what makes a starter's self-hold (13–14) work
     if(c.type==='relay'||c.type==='contactor')relayOn[c.id]=!!(simOut&&simOut.relays&&simOut.relays[c.id]);
     if(c.type==='diode'||c.type==='led')diodeOn[c.id]=false;
+    if(c.type==='motor3'){const p=simOut&&simOut.motor3&&simOut.motor3[c.id];wasRunning[c.id]=p&&p.dir&&p.st!=='locked'?p.dir:0;if(p)m3[c.id]=p;}
   });
 
   let res=null,shortEver=false,shortI=0,protection=false,peFaultEver=false;
   const tripLog=[];
-  for(let it=0;it<16;it++){
-    res=dynamic?simulateTD(relayOn):analyzeDC(relayOn,diodeOn);
+  for(let it=0;it<30;it++){
+    res=dynamic?simulateTD(relayOn,m3):analyzeDC(relayOn,diodeOn);
     if(!res||res.noSource)break;
     if(res.peFault&&res.peFault.size>0)peFaultEver=true;
     if(res.short){
-      shortEver=true;shortI=Math.max(...res.battRes.map(b=>b.peak||Math.abs(b.current)));
-      let acted=false;
-      state.comps.forEach(c=>{
-        if(c.type==='breaker'&&c.on&&!c.tripped){c.tripped=true;c.on=false;c.tripWhy='kz';acted=true;}
-        if(c.type==='fuse'&&!c.blown){c.blown=true;acted=true;}
-      });
-      protection=acted;saveCircuit();
-      res=dynamic?simulateTD(relayOn):analyzeDC(relayOn,diodeOn);break;
+      shortEver=true;shortI=Math.max(shortI,...res.battRes.map(b=>b.peak||Math.abs(b.current)));
+      const acted=tripOnShort(res);
+      if(!acted.length)break;            // nothing in the fault path can break it
+      tripLog.push(...acted);protection=true;saveCircuit();continue;
     }
     let stable=true;
+    // three-phase motors: slip (and so the winding impedance) follows the voltages they get
+    state.comps.forEach(c=>{
+      if(c.type!=='motor3'||c.blown)return;
+      const m=evalMotor3(c,res,wasRunning[c.id]),old=m3[c.id];
+      m3[c.id]=m;if(!old||old.st!==m.st||old.dir!==m.dir)stable=false;
+    });
     res.elemRes.forEach(e=>{
       if(e.kind==='coil'){
         const cc=compById(e.id);
@@ -414,13 +474,13 @@ function runSim(){
       });
     }
     if(!stable)continue;
-    const trips=checkProtection(res);
+    const trips=checkProtection(res,m3);
     if(trips.length){tripLog.push(...trips);protection=true;saveCircuit();continue;}
     break;
   }
 
-  if(!res){
-    setStatus([{type:'error',text:'⚠️ В схеме нет источника питания — добавь батарею или генератор'}]);
+  if(!res||res.noSource){
+    setStatus([{type:'error',text:'⚠️ В схеме нет источника питания — добавь батарею, генератор или ввод сети'}]);
     $('formulaBar').innerHTML='';return;
   }
 
@@ -433,7 +493,7 @@ function runSim(){
     if(e.kind==='meter')readP[e.id]=Math.round(I*Unet);
     if(e.kind==='human')humanI[e.id]=I;
     if(e.kind==='lamp'&&I>0.015){lit.add(e.id);bright[e.id]=Math.min(1,I/0.5);}
-    if(e.kind==='motor'&&I>0.02){motors.add(e.id);motorDir[e.id]=e.current>=0?1:-1;}
+    if(e.kind==='motor'&&I>0.02){motors.add(e.id);motorDir[e.id]=mainsSrc||e.current>=0?1:-1;} // on ~230 V swapping L and N does not reverse a motor
     if(e.kind==='ammeter')readA[e.id]=fmt(I);
     if(e.kind==='voltmeter')readV[e.id]=fmt(Math.abs(e.voltage));
   });
@@ -442,6 +502,7 @@ function runSim(){
     if(I>(dynamic?0.004:0.005)){diodesActive.add(d.id);if(d.type==='led')leds.add(d.id);}
   });
 
+  Object.keys(m3).forEach(id=>{const m=m3[id],c=compById(id);if(c&&!c.blown&&m.dir&&m.st!=='locked'&&m.st!=='stop'){motors.add(id);motorDir[id]=m.dir;}});
   const msgs=[...tripLog];
   const totalI=res.battRes.reduce((s,b)=>s+Math.abs(b.current),0);
   // safety warnings that matter in real installations
@@ -450,25 +511,30 @@ function runSim(){
     const mA=Math.round(I*1000),hasRcd=state.comps.some(c=>c.type==='rcd'&&c.on&&!c.tripped);
     msgs.unshift({type:'error',text:`☠️ Через тело человека (${compById(id).label}) течёт ${mA} мА — ${I>0.05?'остановка сердца за секунды!':(I>0.01?'мышцы сводит, провод не отпустить!':'ощутимый удар.')} ${hasRcd?'':'Автомат такой ток не отключит (он для него в сотни раз меньше номинала) — спасает только УЗО 30 мА.'}`});
   });
-  state.comps.filter(c=>c.type==='socket'&&c.props.fault).forEach(c=>{
-    const peWired=state.wires.some(w=>(w.a.c===c.id&&w.a.t===2)||(w.b.c===c.id&&w.b.t===2));
-    if(!peWired)msgs.unshift({type:'error',text:`⚠️ Пробой на корпус в ${c.label}, но контакт PE никуда не подключён: металлический корпус прибора под напряжением 230 В, а защита НЕ сработает. Подключи PE розетки к PE ввода.`});
+  state.comps.filter(c=>(c.type==='socket'||c.type==='motor3')&&c.props.fault).forEach(c=>{
+    const pt=c.type==='motor3'?6:2,peWired=state.wires.some(w=>(w.a.c===c.id&&w.a.t===pt)||(w.b.c===c.id&&w.b.t===pt));
+    if(!peWired)msgs.unshift({type:'error',text:`⚠️ Пробой на корпус в ${c.label}, но контакт PE никуда не подключён: металлический корпус прибора под напряжением 230 В, а защита НЕ сработает. Подключи этот контакт PE к PE ввода.`});
   });
 
   if(shortEver){
     if(peFaultEver){
       msgs.push({type:'error',text:`⚡ ЗАМЫКАНИЕ НА ЗАЗЕМЛЕНИЕ (PE)! Ток утечки достиг ${shortI.toFixed(0)} А.`});
       msgs.push(protection
-        ?{type:'success',text:'🛡 ЗАЩИТНОЕ ЗАЗЕМЛЕНИЕ СРАБОТАЛО: Аварийный ток отведён в землю, автомат QF мгновенно обесточил цепь! Корпус под безопасным потенциалом (0 В).'}
+        ?{type:'success',text:'🛡 ЗАЩИТНОЕ ЗАЗЕМЛЕНИЕ СРАБОТАЛО: Аварийный ток отведён в землю, автомат QF мгновенно отключил линию! Корпус под безопасным потенциалом (0 В).'}
         :{type:'warn',text:'🔥 ОПАСНОСТЬ: В цепи нет автомата защиты! Добавь выключатель QF для защиты от токов на землю.'});
     }else{
       msgs.push({type:'error',text:`⚡ КОРОТКОЕ ЗАМЫКАНИЕ! Ток достиг ${shortI.toFixed(0)} А — это опасно!`});
       msgs.push(protection
         ?{type:'warn',text:'🛡 Защита сработала: автомат QF отключился / предохранитель сгорел. Устрани КЗ и сбрось защиту.'}
-        :{type:'warn',text:'🔥 В схеме НЕТ защиты! Добавь автомат QF или предохранитель FU.'});
+        :{type:'warn',text:'🔥 На пути тока КЗ НЕТ защиты! Добавь автомат QF или предохранитель FU.'});
+    }
+    if(!res.short&&totalI>0.008){
+      const alive=[...lit,...motors].map(id=>compById(id).label);
+      if(alive.length)msgs.push({type:'success',text:'✅ Исправные линии остались под напряжением, работают: '+alive.join(', ')+'.'});
     }
   }else if(totalI>0.008){
-    msgs.push({type:'success',text:`✅ Цепь работает! Ток источника: ${fmt(totalI)} А${res.hasAC?' (действующий)':''}`});
+    msgs.push({type:'success',text:state.comps.some(c=>c.type==='mains3')?`✅ Цепь под напряжением. Токи фаз L1 / L2 / L3: ${phaseCurrents(res)} А`:`✅ Цепь работает! Ток источника: ${fmt(totalI)} А${res.hasAC?' (действующий)':''}`});
+    phase3Messages(res,m3,msgs);
     if(res.peCurrent>0.01){
       msgs.push({type:'info',text:`🛡 Ток в контуре заземления PE: ${fmt(res.peCurrent)} А — потенциал выровнен с землёй (0 В)`});
     }
@@ -481,6 +547,8 @@ function runSim(){
     Object.keys(readV).forEach(id=>{if(+readV[id]>0.05)msgs.push({type:'info',text:`📊 ${compById(id).label}: U = ${readV[id]} В`});});
     if(res.scopeData&&Object.keys(res.scopeData).some(id=>res.scopeData[id].vals.length>10))
       msgs.push({type:'info',text:'📺 Осциллограф записал сигнал — кликни по нему в конструкторе'});
+  }else if(state.comps.some(c=>c.type==='motor3'&&c.blown)&&!state.comps.some(c=>c.tripped)){
+    msgs.push({type:'info',text:'🔧 Двигатель сгорел. Устрани причину, затем дважды кликни по нему, чтобы перемотать, и снова нажми «⚡ Питание».'});
   }else if(tripLog.length||state.comps.some(c=>c.tripped)){
     msgs.push({type:'info',text:'🔌 Линия отключена защитой. Устрани причину, затем взведи аппарат двойным кликом (или кнопкой в инспекторе) и снова нажми «⚡ Питание».'});
   }else{
@@ -491,7 +559,7 @@ function runSim(){
 
   simOut={
     lit,motors,leds,diodesOn:diodesActive,relays:{...relayOn},bright,readA,readV,readP,humanI,motorDir,trips:tripLog,
-    short:shortEver,protection,flowing:!shortEver&&totalI>0.008,liveWires:res.liveWires,
+    motor3:m3,short:shortEver,protection,flowing:!res.short&&totalI>0.008,liveWires:res.liveWires,
     peFault:res.peFault||new Set(),peCurrent:res.peCurrent||0,
     scopeData:res.scopeData||{},
     scopeAny:Object.values(res.scopeData||{}).some(sd=>{const me=scopeMeasure(sd.vals,sd.dt);return me&&me.vpp>0.3;}),

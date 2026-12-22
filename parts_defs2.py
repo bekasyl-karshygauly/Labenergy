@@ -28,35 +28,35 @@ Object.assign(DEFS.breaker,{
   }
 });
 
-/* contactor: two main poles, auxiliary NO 13–14 (self-hold) and NC 21–22 (interlock), coil voltage.
-   Terminal indices stay compatible with older schemes: 0 A1, 1 A2, 2 1L1, 3 2T1, 4 13, 5 14 (+ 6 3L2, 7 4T2, 8 21, 9 22) */
+/* contactor: three main poles, auxiliary NO 13–14 (self-hold) and NC 21–22 (interlock), coil voltage.
+   Terminal indices stay compatible with older schemes: 0 A1, 1 A2, 2 1L1, 3 2T1, 4 13, 5 14 (+ 6 3L2, 7 4T2, 8 21, 9 22, 10 5L3, 11 6T3) */
 Object.assign(DEFS.contactor,{
-  w:168,h:112,
-  terms:[{x:0,y:30},{x:0,y:82},{x:62,y:0},{x:62,y:112},{x:168,y:20},{x:168,y:44},{x:92,y:0},{x:92,y:112},{x:168,y:68},{x:168,y:92}],
-  termsDesc:['Катушка A1','Катушка A2','Силовой 1L1 (сеть)','Силовой 2T1 (нагрузка)','Блок-контакт 13 (NO)','Блок-контакт 14 (NO)','Силовой 3L2 (сеть)','Силовой 4T2 (нагрузка)','Блок-контакт 21 (NC)','Блок-контакт 22 (NC)'],
+  w:200,h:112,lx:165,
+  terms:[{x:0,y:30},{x:0,y:82},{x:62,y:0},{x:62,y:112},{x:200,y:20},{x:200,y:44},{x:92,y:0},{x:92,y:112},{x:200,y:68},{x:200,y:92},{x:122,y:0},{x:122,y:112}],
+  termsDesc:['Катушка A1','Катушка A2','Силовой 1L1 (сеть)','Силовой 2T1 (нагрузка)','Блок-контакт 13 (NO)','Блок-контакт 14 (NO)','Силовой 3L2 (сеть)','Силовой 4T2 (нагрузка)','Блок-контакт 21 (NC)','Блок-контакт 22 (NC)','Силовой 5L3 (сеть)','Силовой 6T3 (нагрузка)'],
   props:{U:230},fields:[['U','Напряжение катушки, В',6,400]],
-  info:'Магнитный пускатель (KM). Катушка A1–A2 (слева) притягивает якорь при ≥ 70 % номинального напряжения. Сверху — вход сети 1L1, 3L2, снизу — выход к двигателю 2T1, 4T2. Справа блок-контакты: 13–14 (NO) — самоподхват параллельно ПУСК, 21–22 (NC) — электрическая блокировка в реверсе.',
+  info:'Магнитный пускатель (KM). Катушка A1–A2 (слева) притягивает якорь при ≥ 70 % номинального напряжения. Сверху — вход сети 1L1, 3L2, 5L3, снизу — выход к двигателю 2T1, 4T2, 6T3 (в однофазной схеме хватает одного-двух полюсов). Справа блок-контакты: 13–14 (NO) — самоподхват параллельно ПУСК, 21–22 (NC) — электрическая блокировка в реверсе.',
   draw(c,s){
     const on=s.relays&&s.relays[c.id],col=on?'#fbbf24':'#e2e8f0';
     const pole=x=>`<line class="lead" x1="${x}" y1="0" x2="${x}" y2="40" stroke-width="3"/><line class="lead" x1="${x}" y1="74" x2="${x}" y2="112" stroke-width="3"/>${PIN(x,74)}
       ${on?`<line x1="${x}" y1="74" x2="${x}" y2="40" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`:`<line x1="${x}" y1="74" x2="${x-14}" y2="44" stroke="#e2e8f0" stroke-width="3.6" stroke-linecap="round"/>`}`;
-    const aux=(y1,y2,nc)=>{const closed=nc?!on:on;return `<line class="lead" x1="168" y1="${y1}" x2="138" y2="${y1}" stroke-width="2.4"/><line class="lead" x1="168" y1="${y2}" x2="138" y2="${y2}" stroke-width="2.4"/>
-      ${closed?`<line x1="138" y1="${y1}" x2="138" y2="${y2}" stroke="${nc?'#f472b6':'#a855f7'}" stroke-width="3" stroke-linecap="round"/>`:`<line x1="138" y1="${y2}" x2="128" y2="${y1+4}" stroke="${nc?'#f472b6':'#a855f7'}" stroke-width="2.8" stroke-linecap="round"/>`}
-      ${nc?`<line x1="138" y1="${y1}" x2="132" y2="${y1}" stroke="#f472b6" stroke-width="2"/>`:''}`;};
-    return `<rect x="2" y="6" width="164" height="100" rx="8" fill="#111a2c" stroke="${on?'#fbbf24':'#1e2a44'}" stroke-width="1.5"/>
+    const aux=(y1,y2,nc)=>{const closed=nc?!on:on;return `<line class="lead" x1="200" y1="${y1}" x2="170" y2="${y1}" stroke-width="2.4"/><line class="lead" x1="200" y1="${y2}" x2="170" y2="${y2}" stroke-width="2.4"/>
+      ${closed?`<line x1="170" y1="${y1}" x2="170" y2="${y2}" stroke="${nc?'#f472b6':'#a855f7'}" stroke-width="3" stroke-linecap="round"/>`:`<line x1="170" y1="${y2}" x2="160" y2="${y1+4}" stroke="${nc?'#f472b6':'#a855f7'}" stroke-width="2.8" stroke-linecap="round"/>`}
+      ${nc?`<line x1="170" y1="${y1}" x2="164" y2="${y1}" stroke="#f472b6" stroke-width="2"/>`:''}`;};
+    return `<rect x="2" y="6" width="196" height="100" rx="8" fill="#111a2c" stroke="${on?'#fbbf24':'#1e2a44'}" stroke-width="1.5"/>
     <line class="lead" x1="0" y1="30" x2="24" y2="30" stroke-width="3"/><line class="lead" x1="0" y1="82" x2="24" y2="82" stroke-width="3"/>
     <line x1="24" y1="30" x2="24" y2="40" stroke="${col}" stroke-width="2.4"/><line x1="24" y1="72" x2="24" y2="82" stroke="${col}" stroke-width="2.4"/>
     <rect x="14" y="40" width="20" height="32" rx="2" fill="${on?'rgba(251,191,36,.18)':'none'}" stroke="${col}" stroke-width="2.4"/>
     <text x="6" y="24" fill="#60a5fa" font-size="9" font-weight="800">A1</text><text x="6" y="98" fill="#60a5fa" font-size="9" font-weight="800">A2</text>
-    ${pole(62)}${pole(92)}
-    <text x="46" y="16" fill="#94a3b8" font-size="8" font-weight="700">1L1</text><text x="96" y="16" fill="#94a3b8" font-size="8" font-weight="700">3L2</text>
-    <text x="46" y="102" fill="#94a3b8" font-size="8" font-weight="700">2T1</text><text x="96" y="102" fill="#94a3b8" font-size="8" font-weight="700">4T2</text>
+    ${pole(62)}${pole(92)}${pole(122)}
+    <text x="46" y="16" fill="#94a3b8" font-size="8" font-weight="700">1L1</text><text x="76" y="16" fill="#94a3b8" font-size="8" font-weight="700">3L2</text><text x="106" y="16" fill="#94a3b8" font-size="8" font-weight="700">5L3</text>
+    <text x="46" y="102" fill="#94a3b8" font-size="8" font-weight="700">2T1</text><text x="76" y="102" fill="#94a3b8" font-size="8" font-weight="700">4T2</text><text x="106" y="102" fill="#94a3b8" font-size="8" font-weight="700">6T3</text>
     ${aux(20,44,false)}${aux(68,92,true)}
-    <text x="146" y="16" fill="#c084fc" font-size="8" font-weight="800">13</text><text x="146" y="54" fill="#c084fc" font-size="8" font-weight="800">14</text>
-    <text x="146" y="64" fill="#f9a8d4" font-size="8" font-weight="800">21</text><text x="146" y="102" fill="#f9a8d4" font-size="8" font-weight="800">22</text>
-    <line x1="34" y1="57" x2="138" y2="57" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 4"/>
-    <text x="112" y="40" text-anchor="middle" fill="${on?'#fcd34d':'#64748b'}" font-size="12" font-weight="800">KM</text>
-    <text x="112" y="84" text-anchor="middle" fill="#64748b" font-size="8">${(c.props&&c.props.U)||230} В</text>`;
+    <text x="178" y="16" fill="#c084fc" font-size="8" font-weight="800">13</text><text x="178" y="54" fill="#c084fc" font-size="8" font-weight="800">14</text>
+    <text x="178" y="64" fill="#f9a8d4" font-size="8" font-weight="800">21</text><text x="178" y="102" fill="#f9a8d4" font-size="8" font-weight="800">22</text>
+    <line x1="34" y1="57" x2="170" y2="57" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 4"/>
+    <text x="146" y="40" text-anchor="middle" fill="${on?'#fcd34d':'#64748b'}" font-size="12" font-weight="800">KM</text>
+    <text x="146" y="84" text-anchor="middle" fill="#64748b" font-size="8">${(c.props&&c.props.U)||230} В</text>`;
   }
 });
 
