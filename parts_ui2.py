@@ -282,7 +282,7 @@ renderLabs=function(){
       <div class="lab-status" id="labst-${l.id}">${labDone[l.id]?'✅ Выполнено':''}</div>
       <div class="lab-btns">${fault
         ?`<button class="lb" onclick="loadFault('${l.id}')">📂 Открыть схему с ошибкой</button><button class="lb primary" onclick="checkFault('${l.id}')">🔍 Проверить</button><button class="lb" onclick="showFix('${l.id}')">💡 Подсказка</button>`
-        :`<button class="lb primary" onclick="checkLab('${l.id}')">🔍 Проверить</button>${l.open?`<button class="lb" onclick="goPage('${l.open}')">🧰 Открыть щиток</button>`:''}${l.ex?`<button class="lb" onclick="loadExample(${l.ex});goPage('builder')">📂 Готовая схема</button>`:''}<button class="lb" onclick="goPage('builder')">🛠 В конструктор</button>`}</div>
+        :`<button class="lb primary" onclick="checkLab('${l.id}')">🔍 Проверить</button>${l.open?`<button class="lb" onclick="${l.mode?`bdSetMode('${l.mode}');`:''}goPage('${l.open}')">🧰 Открыть щиток</button>`:''}${l.ex?`<button class="lb" onclick="loadExample(${l.ex});goPage('builder')">📂 Готовая схема</button>`:''}<button class="lb" onclick="goPage('builder')">🛠 В конструктор</button>`}</div>
     </div>`;
   const done=LABS.filter(l=>labDone[l.id]).length+FAULTS.filter(f=>labDone[f.id]).length,total=LABS.length+FAULTS.length;
   $('labsWrap').innerHTML=`

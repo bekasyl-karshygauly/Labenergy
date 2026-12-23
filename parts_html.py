@@ -215,8 +215,9 @@ HTML_BODY = r"""
 <section class="page" id="page-board">
   <div class="an-page bd-page">
     <div class="an-header">
-      <div class="an-title-wrap"><span class="an-step">ПРАКТИКА · КВАРТИРНЫЙ ЩИТОК</span><h2 class="an-title">Собери щиток квартиры</h2></div>
-      <div class="an-metric-badge bd-task">Ввод ~230 В → вводной автомат → счётчик → УЗО 30 мА → группы: свет 3×1,5 · розетки 3×2,5 · плита 3×6</div>
+      <div class="an-title-wrap"><span class="an-step">ПРАКТИКА · КВАРТИРНЫЙ ЩИТОК</span><h2 class="an-title" id="bdTitle">Собери щиток квартиры</h2></div>
+      <div class="bd-modes" id="bdModes" role="group" aria-label="Версия щитка"><button data-m="base" onclick="bdSetMode('base')">Базовый</button><button data-m="modern" onclick="bdSetMode('modern')">Современный</button></div>
+      <div class="an-metric-badge bd-task" id="bdTask">Ввод ~230 В → вводной автомат → счётчик → УЗО 30 мА → группы: свет 3×1,5 · розетки 3×2,5 · плита 3×6</div>
     </div>
     <div class="an-body">
       <div class="an-viewport" id="bdViewport"><canvas id="bdCanvas"></canvas><div class="an-tip" id="bdTip"></div>
