@@ -158,6 +158,13 @@ function exportSPICE(){
 
 function prepareSvgForExport(){
   const clone=svg.cloneNode(true);
+  // a saved picture has no stylesheet of the page: write the computed look into every element
+  const A=svg.querySelectorAll('*'),B=clone.querySelectorAll('*');
+  A.forEach((a,i)=>{
+    const c=getComputedStyle(a),t=['text','tspan'].includes(a.tagName);
+    const P=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','visibility'].concat(t?['font-family','font-size','font-weight','text-anchor','dominant-baseline','paint-order','letter-spacing']:[]);
+    P.forEach(p=>{const v=c.getPropertyValue(p);if(v)B[i].style.setProperty(p,v);});
+  });
   clone.querySelectorAll('.term,.selbox').forEach(t=>t.remove());
   const g=clone.querySelector('#ghostG');if(g)g.innerHTML='';
   const hint=clone.querySelector('#canvasHint');if(hint)hint.style.display='none';
@@ -179,15 +186,29 @@ function exportPDFPrint(){
   setTimeout(()=>{w.print();},400);closeExportMenu();
 }
 
+/* the scheme as a picture: the PNG export and the PDF page use the same one */
+function schemeCanvas(){
+  const str=new XMLSerializer().serializeToString(prepareSvgForExport());
+  return new Promise((ok,no)=>{
+    const img=new Image();img.onerror=no;
+    img.onload=()=>{
+      const cv=document.createElement('canvas');cv.width=2800;cv.height=1520;
+      const ctx=cv.getContext('2d');ctx.fillStyle='#0d1526';ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.drawImage(img,0,0,cv.width,cv.height);ok(cv);
+    };
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+  });
+}
+
 async function exportPDFFile(){
   if(!state.comps.length){toast('Схема пуста');return;}
   if(!window.jspdf){exportPDFPrint();return;}
   try{
     const {jsPDF}=window.jspdf;
     const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    doc.text('EnergoLab - Electrical Scheme',15,15);
-    const clone=prepareSvgForExport();
-    await doc.svg(clone,{x:10,y:25,width:277,height:150});
+    doc.text('Labenergy',10,17);
+    const cv=await schemeCanvas();
+    doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',10,25,277,277*cv.height/cv.width);
     doc.save('energolab_scheme.pdf');
     toast('📥 PDF скачан');
   }catch(err){toast('⚠️ Используй «PDF через печать»');}
@@ -196,16 +217,7 @@ async function exportPDFFile(){
 
 function exportPNG(){
   if(!state.comps.length){toast('Схема пуста');return;}
-  const clone=prepareSvgForExport();
-  const str=new XMLSerializer().serializeToString(clone);
-  const img=new Image();
-  img.onload=()=>{
-    const cv=document.createElement('canvas');cv.width=2800;cv.height=1520;
-    const ctx=cv.getContext('2d');ctx.fillStyle='#0d1526';ctx.fillRect(0,0,cv.width,cv.height);
-    ctx.drawImage(img,0,0,cv.width,cv.height);
-    cv.toBlob(b=>{downloadBlob(b,'energolab_scheme.png');toast('🖼 PNG скачан');},'image/png');
-  };
-  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+  schemeCanvas().then(cv=>cv.toBlob(b=>{downloadBlob(b,'energolab_scheme.png');toast('🖼 PNG скачан');},'image/png'));
   closeExportMenu();
 }
 

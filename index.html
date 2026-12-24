@@ -10,9 +10,12 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="window.renderMath&&renderMath()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/svg2pdf.js/2.2.3/svg2pdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js';document.head.appendChild(s)"></script>
+<meta name="theme-color" content="#0b1220">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<script>/* the manifest is of use only on a site, not in a file opened from disk */
+if(location.protocol.indexOf('http')===0){var mf=document.createElement('link');mf.rel='manifest';mf.href='manifest.webmanifest';document.head.appendChild(mf);}</script>
 <style>
 
 :root{
@@ -43,6 +46,12 @@ input,select{font-family:inherit}
 .logo-badge{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 22px rgba(34,211,238,.45)}
 .logo b{font-size:20px;font-weight:800;background:linear-gradient(90deg,#67e8f9,#a5b4fc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.hbtns{display:flex;align-items:center}
+.hbtns [hidden],.logo small[hidden]{display:none}
+.logo .net-chip{color:#fcd34d;font-weight:700}
+.install-btn{padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700;color:#a7f3d0;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.45);white-space:nowrap;transition:.2s}
+.install-btn:hover{background:rgba(52,211,153,.24);color:#fff}
+@media(max-width:1480px){.install-btn{padding:7px 10px}.install-btn span{display:none}}
 .tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .tab-main{padding:9px 17px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted);transition:.2s;border:1px solid transparent}
 .tab-main:hover{color:var(--text);background:var(--panel)}
@@ -772,7 +781,8 @@ body:has(#page-board.active){overflow:hidden}
 
 <header class="header">
   <div class="hwrap">
-    <div class="logo"><div class="logo-badge">⚡</div><div><b>Labenergy</b><small>интерактивный тренажёр электрика</small></div></div>
+    <div class="logo"><div class="logo-badge">⚡</div><div><b>Labenergy</b><small id="logoSub">интерактивный тренажёр электрика</small><small class="net-chip" id="netChip" hidden title="Сети нет, сайт открыт из памяти браузера">● без интернета</small></div></div>
+    <div class="hbtns"><button class="install-btn" id="installBtn" hidden title="Поставить Labenergy как приложение: откроется с главного экрана и без интернета" aria-label="Установить приложение">📲<span> Установить</span></button></div>
     <nav class="tabs">
       <button class="tab-main active" data-p="builder" onclick="goPage('builder')">🛠 Конструктор</button>
       <button class="tab-main special" data-p="anatomy3d" onclick="goPage('anatomy3d')">🔬 3D Анатомия аппаратов</button>
@@ -1173,6 +1183,13 @@ function exportSPICE(){
 
 function prepareSvgForExport(){
   const clone=svg.cloneNode(true);
+  // a saved picture has no stylesheet of the page: write the computed look into every element
+  const A=svg.querySelectorAll('*'),B=clone.querySelectorAll('*');
+  A.forEach((a,i)=>{
+    const c=getComputedStyle(a),t=['text','tspan'].includes(a.tagName);
+    const P=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','visibility'].concat(t?['font-family','font-size','font-weight','text-anchor','dominant-baseline','paint-order','letter-spacing']:[]);
+    P.forEach(p=>{const v=c.getPropertyValue(p);if(v)B[i].style.setProperty(p,v);});
+  });
   clone.querySelectorAll('.term,.selbox').forEach(t=>t.remove());
   const g=clone.querySelector('#ghostG');if(g)g.innerHTML='';
   const hint=clone.querySelector('#canvasHint');if(hint)hint.style.display='none';
@@ -1194,15 +1211,29 @@ function exportPDFPrint(){
   setTimeout(()=>{w.print();},400);closeExportMenu();
 }
 
+/* the scheme as a picture: the PNG export and the PDF page use the same one */
+function schemeCanvas(){
+  const str=new XMLSerializer().serializeToString(prepareSvgForExport());
+  return new Promise((ok,no)=>{
+    const img=new Image();img.onerror=no;
+    img.onload=()=>{
+      const cv=document.createElement('canvas');cv.width=2800;cv.height=1520;
+      const ctx=cv.getContext('2d');ctx.fillStyle='#0d1526';ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.drawImage(img,0,0,cv.width,cv.height);ok(cv);
+    };
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+  });
+}
+
 async function exportPDFFile(){
   if(!state.comps.length){toast('Схема пуста');return;}
   if(!window.jspdf){exportPDFPrint();return;}
   try{
     const {jsPDF}=window.jspdf;
     const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    doc.text('EnergoLab - Electrical Scheme',15,15);
-    const clone=prepareSvgForExport();
-    await doc.svg(clone,{x:10,y:25,width:277,height:150});
+    doc.text('Labenergy',10,17);
+    const cv=await schemeCanvas();
+    doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',10,25,277,277*cv.height/cv.width);
     doc.save('energolab_scheme.pdf');
     toast('📥 PDF скачан');
   }catch(err){toast('⚠️ Используй «PDF через печать»');}
@@ -1211,16 +1242,7 @@ async function exportPDFFile(){
 
 function exportPNG(){
   if(!state.comps.length){toast('Схема пуста');return;}
-  const clone=prepareSvgForExport();
-  const str=new XMLSerializer().serializeToString(clone);
-  const img=new Image();
-  img.onload=()=>{
-    const cv=document.createElement('canvas');cv.width=2800;cv.height=1520;
-    const ctx=cv.getContext('2d');ctx.fillStyle='#0d1526';ctx.fillRect(0,0,cv.width,cv.height);
-    ctx.drawImage(img,0,0,cv.width,cv.height);
-    cv.toBlob(b=>{downloadBlob(b,'energolab_scheme.png');toast('🖼 PNG скачан');},'image/png');
-  };
-  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+  schemeCanvas().then(cv=>cv.toBlob(b=>{downloadBlob(b,'energolab_scheme.png');toast('🖼 PNG скачан');},'image/png'));
   closeExportMenu();
 }
 
@@ -9363,6 +9385,38 @@ if(window.ResizeObserver&&$('canvasWrap')){
 
 // Run application
 initApp();
+
+/* ================= OFFLINE & INSTALL ================= */
+(function(){
+  const chip=$('netChip'),btn=$('installBtn');
+  const net=()=>{const off=navigator.onLine===false;if(chip){chip.hidden=!off;$('logoSub').hidden=off;}};
+  window.addEventListener('online',net);window.addEventListener('offline',net);net();
+  if(location.protocol.indexOf('http')!==0)return;
+  const say=(t,ms)=>{toast(t);clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),ms);};
+  const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}};
+  /* install: Chrome and Edge give an event, on iPhone it is done by hand */
+  const app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let ask=null;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(btn)btn.hidden=false;});
+  window.addEventListener('appinstalled',()=>{ask=null;if(btn)btn.hidden=true;say('📲 Labenergy установлен как приложение',4000);});
+  if(btn){
+    if(ios&&!app)btn.hidden=false;
+    btn.onclick=()=>{
+      if(ask){ask.prompt();ask.userChoice.finally(()=>{ask=null;btn.hidden=true;});}
+      else say('В Safari нажми «Поделиться», затем «На экран „Домой“»',8000);
+    };
+  }
+  if(!('serviceWorker' in navigator))return;
+  /* the worker keeps the page and the libraries; what was missed is fetched on the next visit */
+  const fill=reg=>new Promise(done=>{const ch=new MessageChannel();ch.port1.onmessage=e=>done(!!e.data);reg.active.postMessage('fill',[ch.port2]);});
+  const start=()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(fill).then(ok=>{
+    window.offlineReady=ok;
+    if(ok&&!mem('el_offline')){mem('el_offline','1');say('✅ Сайт сохранён: теперь он откроется и без интернета',5000);}
+    if(ok&&app&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  }).catch(e=>console.warn('offline mode is unavailable:',e));
+  if(document.readyState==='complete')start();else window.addEventListener('load',start);
+})();
 </script>
 </body>
 </html>

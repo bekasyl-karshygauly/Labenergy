@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 Assembler script for EnergoLab HTML.
-Writes index.html and the legacy Qwen_html_20260915_wj1y57rwg.html next to this script.
+Writes index.html, sw.js and manifest.webmanifest (work without the internet) and the legacy
+Qwen_html_20260915_wj1y57rwg.html next to this script.
 """
 import os
 
@@ -27,6 +28,7 @@ from parts_board import BOARD_JS
 from parts_3phase import PHASE3_JS
 from parts_board2 import BOARD2_JS
 from parts_board3 import BOARD3_JS
+from parts_offline import HEAD_OFFLINE, OFFLINE_JS, offline_files
 from parts_utils_export import UTILS_EXPORT_JS
 
 
@@ -45,9 +47,9 @@ def main():
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="window.renderMath&&renderMath()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/svg2pdf.js/2.2.3/svg2pdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js';document.head.appendChild(s)"></script>
+{HEAD_OFFLINE}
 <style>
 {CSS_CONTENT}
 </style>
@@ -100,7 +102,7 @@ def main():
 
 // Run application
 initApp();
-</script>
+{OFFLINE_JS}</script>
 </body>
 </html>
 """
@@ -111,6 +113,10 @@ initApp();
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(html)
         print(f"Successfully generated: {out_path} ({os.path.getsize(out_path)} bytes)")
+    for name, text in offline_files(html).items():
+        with open(os.path.join(here, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        print(f"Successfully generated: {name}")
 
 
 if __name__ == "__main__":

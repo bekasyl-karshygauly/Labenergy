@@ -32,6 +32,12 @@ input,select{font-family:inherit}
 .logo-badge{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 22px rgba(34,211,238,.45)}
 .logo b{font-size:20px;font-weight:800;background:linear-gradient(90deg,#67e8f9,#a5b4fc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.hbtns{display:flex;align-items:center}
+.hbtns [hidden],.logo small[hidden]{display:none}
+.logo .net-chip{color:#fcd34d;font-weight:700}
+.install-btn{padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700;color:#a7f3d0;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.45);white-space:nowrap;transition:.2s}
+.install-btn:hover{background:rgba(52,211,153,.24);color:#fff}
+@media(max-width:1480px){.install-btn{padding:7px 10px}.install-btn span{display:none}}
 .tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .tab-main{padding:9px 17px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted);transition:.2s;border:1px solid transparent}
 .tab-main:hover{color:var(--text);background:var(--panel)}
