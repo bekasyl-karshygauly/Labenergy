@@ -78,6 +78,20 @@ function bdGroupDiff(g){
 }
 const BD_DEVICE_MA=12; // test current in the bathroom: enough to clamp the hand, too little for a 30 mA device
 
+/* the correct modern board; also the starting point of the troubleshooting mode */
+function bdModernBuild(){
+  bd.devices=[];bd.wires=[];bd.next=1;bd.powered=false;bd.energized={};bd.log=[];bdMains(230);
+  let slot=0;const P=type=>{const d={id:'D'+(bd.next++),type,slot,on:true,tripped:false};slot+=BD_DEV[type].slots;bd.devices.push(d);return d.id;};
+  const q=P('qf2'),sp=P('spd'),m=P('meter'),u=P('uzm63');slot++; // a free place: the wires from the relay go up here
+  const r=P('rcd40'),l=P('qf10'),s=P('qf16'),st=P('qf32'),db=P('diff16_10'),dw=P('diff16_30');
+  const W=(a,b)=>bd.wires.push({a,b}),LN=(a,b)=>{W(a+':Lout',b+':Lin');W(a+':Nout',b+':Nin');};
+  W('in:L',q+':Lin');W('in:N',q+':Nin');W('in:PE','pebus:0');
+  LN(q,sp);LN(q,m);W(sp+':PE','pebus:1');LN(m,u);LN(u,r);LN(u,db);LN(u,dw);
+  W(r+':Lout',l+':in');W(l+':in',s+':in');W(s+':in',st+':in');W(r+':Nout','nbus:0');
+  [[l,'light'],[s,'sock'],[st,'stove']].forEach(([d,g],i)=>{W(d+':out',`g:${g}:L`);W('nbus:'+(i+1),`g:${g}:N`);});
+  [[db,'bath'],[dw,'wash']].forEach(([d,g])=>{W(d+':Lout',`g:${g}:L`);W(d+':Nout',`g:${g}:N`);});
+  BD_GROUPS.forEach((g,i)=>W('pebus:'+(i+2),`g:${g.id}:PE`));
+}
 BD_MODES.modern={
   slots:20,store:'el_board2',need:[10,20],lab:'board2',panel:0x55657a,pad:0.8,viewY:-1.5,
   title:'Собери современный щиток',
@@ -197,24 +211,12 @@ BD_MODES.modern={
     return false;
   },
   solution(){
-    bd.devices=[];bd.wires=[];bd.next=1;bd.powered=false;bd.energized={};bd.log=[];bdMains(230);
-    let slot=0;const P=type=>{const d={id:'D'+(bd.next++),type,slot,on:true,tripped:false};slot+=BD_DEV[type].slots;bd.devices.push(d);return d.id;};
-    const q=P('qf2'),sp=P('spd'),m=P('meter'),u=P('uzm63');slot++; // a free place: the wires from the relay go up here
-    const r=P('rcd40'),l=P('qf10'),s=P('qf16'),st=P('qf32'),db=P('diff16_10'),dw=P('diff16_30');
-    const W=(a,b)=>bd.wires.push({a,b}),LN=(a,b)=>{W(a+':Lout',b+':Lin');W(a+':Nout',b+':Nin');};
-    W('in:L',q+':Lin');W('in:N',q+':Nin');W('in:PE','pebus:0');
-    LN(q,sp);LN(q,m);W(sp+':PE','pebus:1');LN(m,u);LN(u,r);LN(u,db);LN(u,dw);
-    W(r+':Lout',l+':in');W(l+':in',s+':in');W(s+':in',st+':in');W(r+':Nout','nbus:0');
-    [[l,'light'],[s,'sock'],[st,'stove']].forEach(([d,g],i)=>{W(d+':out',`g:${g}:L`);W('nbus:'+(i+1),`g:${g}:N`);});
-    [[db,'bath'],[dw,'wash']].forEach(([d,g])=>{W(d+':Lout',`g:${g}:L`);W(d+':Nout',`g:${g}:N`);});
-    BD_GROUPS.forEach((g,i)=>W('pebus:'+(i+2),`g:${g.id}:PE`));
+    if(bd.devices.length||bd.wires.length)bdPush();
+    bdModernBuild();
     bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;bdRubberOff();bdRebuild();bdChanged();bdRender();
     toast('Показана правильная сборка — разберись, почему именно так. Ctrl+Z вернёт твою сборку');
   }
 };
-/* the version opened last time; the modern one on the first visit */
-{let m=null;try{m=localStorage.getItem('el_board_mode');}catch(e){}bdUseMode(BD_MODES[m]?m:'modern');}
-
 /* ---------- tasks and quiz ---------- */
 LABS.find(l=>l.id==='board').mode='base';
 LABS.push({id:'board2',icon:'🏠',t:'Задание 24. Собери современный щиток',d:'Во вкладке «Щиток», версия «Современный»: добавь УЗИП, реле напряжения и два дифавтомата — для ванной и стиральной машины. Нажми там «Проверить щиток» — задание засчитается.',open:'board',mode:'modern',

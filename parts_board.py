@@ -48,8 +48,8 @@ const bdDevCache={};
 const bdRay=window.THREE?new THREE.Raycaster():null,bdPtr=window.THREE?new THREE.Vector2():null;
 const bdWKey=w=>w.a+'|'+w.b;
 
-function bdSave(){try{localStorage.setItem(BD_MODES[bdMode].store,JSON.stringify({devices:bd.devices.map(d=>({id:d.id,type:d.type,slot:d.slot,on:d.on,tripped:d.tripped&&!d.uTrip})),wires:bd.wires.map(w=>({a:w.a,b:w.b})),next:bd.next}));}catch(e){}}
-function bdLoad(){bd.U=230;try{const s=JSON.parse(localStorage.getItem(BD_MODES[bdMode].store)||'null');if(s&&Array.isArray(s.devices)){bd.devices=s.devices.filter(d=>BD_DEV[d.type]);bd.wires=s.wires||[];bd.next=s.next||1;}}catch(e){}}
+function bdSave(){if(BD_MODES[bdMode].fault)return;try{localStorage.setItem(BD_MODES[bdMode].store,JSON.stringify({devices:bd.devices.map(d=>({id:d.id,type:d.type,slot:d.slot,on:d.on,tripped:d.tripped&&!d.uTrip})),wires:bd.wires.map(w=>({a:w.a,b:w.b})),next:bd.next}));}catch(e){}}
+function bdLoad(){bd.U=230;if(BD_MODES[bdMode].enter){BD_MODES[bdMode].enter();return;}try{const s=JSON.parse(localStorage.getItem(BD_MODES[bdMode].store)||'null');if(s&&Array.isArray(s.devices)){bd.devices=s.devices.filter(d=>BD_DEV[d.type]);bd.wires=s.wires||[];bd.next=s.next||1;}}catch(e){}}
 const bdSlotX=i=>-BD_SLOTS*BD_SLOT/2+BD_SLOT/2+i*BD_SLOT;
 function bdDevX(d){return bdSlotX(d.slot)+(BD_DEV[d.type].slots-1)*BD_SLOT/2;}
 function bdUsedSlots(){const u=new Array(BD_SLOTS).fill(false);bd.devices.forEach(d=>{for(let i=0;i<BD_DEV[d.type].slots;i++)u[d.slot+i]=true;});return u;}
@@ -102,7 +102,7 @@ function bdInit(){
   c.addEventListener('contextmenu',e=>e.preventDefault());
   window.addEventListener('keydown',bdKey);
   if(window.ResizeObserver)new ResizeObserver(bdResize).observe(vp);
-  bdLoad();bdReady=true;bdModeUI();bdRebuild();bdFit();bdRender();
+  bdLoad();bdReady=true;bdModeUI();bdRebuild();bdAfterEnter();bdFit();bdRender();
   requestAnimationFrame(bdLoop);
 }
 function bdResize(){const vp=$('bdViewport');if(!vp||!bdRen)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;bdCam.aspect=w/h;bdCam.updateProjectionMatrix();bdRen.setSize(w,h,false);}
@@ -329,6 +329,7 @@ function bdWireMat(role,st){
   const k='bdw'+role+st;if(M3D_CACHE[k])return M3D_CACHE[k];
   const m=role==='PE'?peStripeMat().clone():new THREE.MeshStandardMaterial({color:role==='N'?0x2563eb:0x8b5a2b,roughness:0.42,metalness:0.05});
   const em={sel:[0x22d3ee,0.85],hov:[0xffffff,0.3],live:[0xff7a1a,0.5]}[st];
+  if(st==='off'){m.transparent=true;m.opacity=0.22;}
   if(em){m.emissive=new THREE.Color(em[0]);m.emissiveIntensity=em[1];}
   return M3D_CACHE[k]=m;
 }
@@ -350,7 +351,7 @@ function bdRewire(){
 }
 function bdApplyWireMats(){
   if(!bdG.wires)return;
-  bdG.wires.children.forEach(m=>{const k=bdWKey(m.userData.bdWire);m.material=bdWireMat(m.userData.role,k===bdSelWire?'sel':(k===bdHoverW?'hov':(bdLiveKeys.has(k)?'live':'')));});
+  bdG.wires.children.forEach(m=>{const k=bdWKey(m.userData.bdWire);m.material=bdWireMat(m.userData.role,k===bdSelWire?'sel':(k===bdHoverW?'hov':(m.userData.bdWire.off?'off':(bdLiveKeys.has(k)?'live':''))));});
 }
 function bdRefreshTerms(){
   const used={};bd.wires.forEach(w=>{used[w.a]=1;used[w.b]=1;});
@@ -384,16 +385,16 @@ function bdApplyStates(){
   bd.devices.forEach(d=>{if(!d._g)return;d._g.userData.models.forEach(m=>m.userData.setState({on:d.on!==false,tripped:!!d.tripped,power:bd.powered?P:0,U:bdVolts(d)}));});
   // wires under phase voltage glow while the board is powered
   bdLiveKeys=new Set();
-  if(bd.powered){const uf=bdUF();bd.wires.forEach(w=>{if(bdWireRole(w)==='L'&&uf.same(w.a,'in:L'))bdLiveKeys.add(bdWKey(w));});}
+  if(bd.powered&&!BD_MODES[bdMode].fault){const uf=bdUF();bd.wires.forEach(w=>{if(bdWireRole(w)==='L'&&uf.same(w.a,'in:L'))bdLiveKeys.add(bdWKey(w));});}
   bdApplyWireMats();
   const L=bdG.loads;if(!L)return;
-  L.light.userData.setState({brightness:loads.light?1:0});
+  L.light.userData.setState({brightness:+loads.light||0});
   L.sock.userData.setState({plug:true,fault:!!bd.leakFx});
   L.stove.burners.forEach(m=>m.emissiveIntensity=loads.stove?0.9:0);
   if(L.extra)L.extra(loads);
 }
 /* what a voltage relay shows: the voltage at its own input */
-function bdVolts(d){return bd.powered&&BD_DEV[d.type].kind==='uzm'&&bdUF().same('in:L',d.id+':Lin')?(bd.U||230):0;}
+function bdVolts(d){if(BD_MODES[bdMode].volts)return BD_DEV[d.type].kind==='uzm'?BD_MODES[bdMode].volts(d):0;return bd.powered&&BD_DEV[d.type].kind==='uzm'&&bdUF().same('in:L',d.id+':Lin')?(bd.U||230):0;}
 /* ---------- picking ---------- */
 function bdNDC(e){const r=bdRen.domElement.getBoundingClientRect();return{x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1,px:e.clientX-r.left,py:e.clientY-r.top,w:r.width,h:r.height};}
 const bdSnapPx=e=>e.pointerType==='touch'?26:16;
@@ -428,6 +429,7 @@ function bdRelease(e){if(bdCtl)bdCtl.enabled=true;try{bdRen.domElement.releasePo
 function bdOnDown(e){
   if(e.button!==0)return;
   bdG.down={x:e.clientX,y:e.clientY};bdTipHide();
+  if(BD_MODES[bdMode].fault)return; // nothing is rebuilt here: clicks are handled in bfClick
   const tid=bdTermAt(e,bdSnapPx(e));
   if(tid){bdDrag={kind:'wire',from:tid,moved:false};bdGrab(e);bdRefreshTerms();return;}
   const o=bdRayHit(e);
@@ -438,6 +440,7 @@ function bdOnDown(e){
   }
 }
 function bdOnMove(e){
+  if(BD_MODES[bdMode].fault){bfMove(e);return;}
   const cv=bdRen.domElement;
   if(bdDrag){
     if(!bdDrag.moved&&Math.hypot(e.clientX-bdG.down.x,e.clientY-bdG.down.y)>6){
@@ -483,6 +486,7 @@ function bdOnUp(e){
   const dr=bdDrag;bdDrag=null;if(dr)bdRelease(e);
   const moved=!!(bdG.down&&Math.hypot(e.clientX-bdG.down.x,e.clientY-bdG.down.y)>6);
   bdRen.domElement.style.cursor='';
+  if(BD_MODES[bdMode].fault){if(!moved)bfClick(e);else bfHintLine();return;}
   if(dr&&dr.kind==='wire'){
     const tid=bdTermAt(e,bdSnapPx(e)+(moved?8:0));
     if(moved){if(tid&&tid!==dr.from)bdConnect(dr.from,tid);bdPending=null;}
@@ -507,10 +511,11 @@ function bdOnCancel(e){
   if(dr.kind==='dev'&&dr.moved){bd.devices.forEach(x=>x.slot=dr.orig[x.id]);bdRebuild();}
   bdRubberOff();bdHoverT=null;bdRefreshTerms();bdRender();
 }
-function bdOnDbl(e){if(bdTermAt(e,bdSnapPx(e)))return;const o=bdRayHit(e);if(o&&o.userData.bdWire)bdDelWire(bdWKey(o.userData.bdWire));}
+function bdOnDbl(e){if(BD_MODES[bdMode].fault)return;if(bdTermAt(e,bdSnapPx(e)))return;const o=bdRayHit(e);if(o&&o.userData.bdWire)bdDelWire(bdWKey(o.userData.bdWire));}
 function bdKey(e){
   const page=$('page-board');if(!bdReady||!page||!page.classList.contains('active'))return;
   const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;
+  if(BD_MODES[bdMode].fault){bfKey(e);return;}
   const ctrl=e.ctrlKey||e.metaKey;
   if(ctrl&&e.code==='KeyZ'){e.preventDefault();if(e.shiftKey)bdRedo();else bdUndoLast();return;}
   if(ctrl&&e.code==='KeyY'){e.preventDefault();bdRedo();return;}
@@ -680,6 +685,7 @@ function bdFocusRule(i){
 /* ---------- power & tests ---------- */
 function bdMsg(type,text){bd.log.unshift({type,text});bd.log=bd.log.slice(0,6);}
 function bdPowerCompute(){
+  if(BD_MODES[bdMode].compute){BD_MODES[bdMode].compute();return;}
   bd.energized={};
   if(!bd.powered){bdApplyStates();return;}
   let all=bdUF();
@@ -742,9 +748,11 @@ function bdSpark(d){
 /* ---------- basic / modern version ---------- */
 function bdModeUI(){
   const M=BD_MODES[bdMode],t=$('bdTitle'),k=$('bdTask');if(t)t.textContent=M.title;if(k)k.textContent=M.task;
+  const sd=$('bdSideHead'),vp=$('bdViewport');if(sd)sd.textContent=M.side||'🧰 Сборка щитка';if(vp)vp.classList.toggle('bf',!!M.fault);
   document.querySelectorAll('#bdModes button').forEach(b=>{const on=b.dataset.m===bdMode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
 }
 function bdUseMode(m){const M=BD_MODES[m];bdMode=m;BD_SLOTS=M.slots;BD_PAL=M.pal;BD_GROUPS=M.groups;try{localStorage.setItem('el_board_mode',m);}catch(e){}}
+function bdAfterEnter(){if(bdG.probes&&!BD_MODES[bdMode].fault)bfProbes();if(BD_MODES[bdMode].after)BD_MODES[bdMode].after();}
 /* each version keeps its own board; the undo history belongs to one version */
 function bdSetMode(m){
   if(!BD_MODES[m]||m===bdMode)return;
@@ -752,11 +760,11 @@ function bdSetMode(m){
   bdSave();bdUseMode(m);
   bd={devices:[],wires:[],next:1,powered:false,passed:false,log:[],results:null,energized:{}};
   bdHist=[];bdFuture=[];bdLive=false;bdFocus=null;bdSel=null;bdSelWire=null;bdPending=null;bdDrag=null;bdHoverT=null;bdHoverW=null;bdRubberOff();
-  bdLoad();bdBuildStatic();bdModeUI();bdRebuild();bdFit();bdRender();
+  bdLoad();bdBuildStatic();bdModeUI();bdRebuild();bdAfterEnter();bdFit();bdRender();
 }
 /* ---------- side panel, hint line, toolbar ---------- */
 function bdHintUpdate(){
-  const h=$('bdHint');if(!h)return;
+  const h=$('bdHint');if(!h)return;if(BD_MODES[bdMode].hint){BD_MODES[bdMode].hint();return;}
   const pend=bdPending||(bdDrag&&bdDrag.kind==='wire'&&bdDrag.moved?bdDrag.from:null);
   let s,act=false;
   if(bdDrag&&bdDrag.kind==='dev'&&bdDrag.moved){s='Отпусти — аппарат встанет сюда, соседи подвинутся';act=true;}
@@ -767,7 +775,7 @@ function bdHintUpdate(){
   h.innerHTML=s;h.classList.toggle('act',act);
 }
 function bdRender(){
-  const el=$('bdSide');if(!el)return;
+  const el=$('bdSide');if(!el)return;if(BD_MODES[bdMode].render){BD_MODES[bdMode].render();return;}
   const cnt=t=>bd.devices.filter(d=>d.type===t).length;
   const sel=bd.devices.find(d=>d.id===bdSel),sw=bdSelWire?bd.wires.find(w=>bdWKey(w)===bdSelWire):null;
   const res=bd.results,bad=res?res.map((r,i)=>({r,i})).filter(x=>!x.r.ok):[],good=res?res.filter(r=>r.ok):[];

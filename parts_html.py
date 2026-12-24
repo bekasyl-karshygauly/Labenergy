@@ -216,15 +216,16 @@ HTML_BODY = r"""
   <div class="an-page bd-page">
     <div class="an-header">
       <div class="an-title-wrap"><span class="an-step">ПРАКТИКА · КВАРТИРНЫЙ ЩИТОК</span><h2 class="an-title" id="bdTitle">Собери щиток квартиры</h2></div>
-      <div class="bd-modes" id="bdModes" role="group" aria-label="Версия щитка"><button data-m="base" onclick="bdSetMode('base')">Базовый</button><button data-m="modern" onclick="bdSetMode('modern')">Современный</button></div>
+      <div class="bd-modes" id="bdModes" role="group" aria-label="Версия щитка"><button data-m="base" onclick="bdSetMode('base')">Базовый</button><button data-m="modern" onclick="bdSetMode('modern')">Современный</button><button data-m="fault" onclick="bdSetMode('fault')">🔎 Неисправности</button></div>
       <div class="an-metric-badge bd-task" id="bdTask">Ввод ~230 В → вводной автомат → счётчик → УЗО 30 мА → группы: свет 3×1,5 · розетки 3×2,5 · плита 3×6</div>
     </div>
     <div class="an-body">
       <div class="an-viewport" id="bdViewport"><canvas id="bdCanvas"></canvas><div class="an-tip" id="bdTip"></div>
         <div class="bd-tools"><button id="bdUndoBtn" onclick="bdUndoLast()" title="Отменить (Ctrl+Z)" disabled>↶</button><button id="bdRedoBtn" onclick="bdRedo()" title="Вернуть (Ctrl+Y)" disabled>↷</button><button onclick="bdFit()" title="Вернуть исходный вид">⌂<span>Вид</span></button></div>
+        <div class="bd-mm" id="bdMM"></div>
         <div class="bd-hint" id="bdHint"></div>
       </div>
-      <aside class="an-side"><div class="an-side-head"><span>🧰 Сборка щитка</span></div><div class="an-side-scroll" id="bdSide"></div><div class="bd-dock" id="bdDock"></div></aside>
+      <aside class="an-side"><div class="an-side-head"><span id="bdSideHead">🧰 Сборка щитка</span></div><div class="an-side-scroll" id="bdSide"></div><div class="bd-dock" id="bdDock"></div></aside>
     </div>
   </div>
 </section>
