@@ -8,6 +8,7 @@ deflecting meter needles, rotating motors, and glowing lamps.
 WORKBENCH_JS = r"""
 /* ================= 3D WORKBENCH (CONSTRUCTOR) ================= */
 let scene3D, camera3D, renderer3D, controls3D, workbenchReady=false;
+let benchPoint=()=>null;   // the place on the wall for a point of the 3D table
 let wbCompsGroup, wbWiresGroup, wbParticlesGroup, wbBadgesGroup;
 let flowMode3D='both', showBadges3D=true;
 let currentViewMode='2d';
@@ -25,12 +26,10 @@ function switchView(mode){
       onResize3D();
       update3DWorkbench();
     }
-    toast('🧊 Режим 3D лабораторного стенда');
   }else{
     $('canvas').style.display='block';
     $('container3D').style.display='none';
     render();
-    toast('📐 Режим 2D принципиальной схемы');
   }
 }
 
@@ -40,16 +39,14 @@ function init3DWorkbench(){
   
   const w=container.clientWidth||900, h=container.clientHeight||680;
   scene3D=new THREE.Scene();
-  scene3D.background=new THREE.Color(0x070c17);
-  scene3D.fog=new THREE.Fog(0x070c17,45,160);
 
   camera3D=new THREE.PerspectiveCamera(45,w/h,0.2,1000);
   camera3D.position.set(0,34,44);
 
   const canvas=$('canvas3d');
   renderer3D=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-  renderer3D.setSize(w,h);
-  renderer3D.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer3D.setPixelRatio(glRatio());guardGL(renderer3D);
+  drawBehind(renderer3D,camera3D,$('free3D'));
   renderer3D.shadowMap.enabled=true;
 
   if(THREE.OrbitControls){
@@ -62,23 +59,10 @@ function init3DWorkbench(){
     controls3D.target.set(0,0,0);
   }
 
-  // Workbench Table
-  const tableGroup=new THREE.Group();
-  const topGeo=new THREE.BoxGeometry(82,2.2,46);
-  const topMat=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.7,metalness:0.1});
-  const topMesh=new THREE.Mesh(topGeo,topMat);
-  topMesh.position.y=-1.1;tableGroup.add(topMesh);
-
-  // Table frame & legs
-  const legMat=new THREE.MeshStandardMaterial({color:0x0f172a,metalness:0.8,roughness:0.3});
-  [[-38,-20],[38,-20],[-38,20],[38,20]].forEach(([lx,lz])=>{
-    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,24,16),legMat);
-    leg.position.set(lx,-13,lz);tableGroup.add(leg);
-  });
-  // Grid lines on table
-  const gridHelper=new THREE.GridHelper(80,32,0x22d3ee,0x1e293b);
-  gridHelper.position.y=0.02;tableGroup.add(gridHelper);
-  scene3D.add(tableGroup);
+  // the wooden bench: as wide as the window, with the joints of its boards
+  const wood=(x,y,z,w,h,d,col)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:themeColor(col,'#b87436')}));m.position.set(x,y,z);scene3D.add(m);return m;};
+  wood(0,-1.12,76,600,2.2,200,'--wood');wood(0,-1,-25,600,2.2,2,'--wood-l');
+  [-13,-1,11,23,35,47].forEach(z=>wood(0,-0.02,z,600,0.04,0.16,'--wood-d'));
 
   // Lighting
   const ambLight=new THREE.AmbientLight(0xcfd8dc,0.7);
@@ -89,7 +73,7 @@ function init3DWorkbench(){
   sunLight.castShadow=true;
   scene3D.add(sunLight);
 
-  const fillLight=new THREE.DirectionalLight(0x38bdf8,0.4);
+  const fillLight=new THREE.DirectionalLight(0xffffff,0.4);
   fillLight.position.set(-24,30,-20);
   scene3D.add(fillLight);
 
@@ -98,39 +82,39 @@ function init3DWorkbench(){
   wbParticlesGroup=new THREE.Group();scene3D.add(wbParticlesGroup);
   wbBadgesGroup=new THREE.Group();scene3D.add(wbBadgesGroup);
 
-  // Raycasting for clicking 3D elements
-  const raycaster=new THREE.Raycaster();
-  const mouse=new THREE.Vector2();
-  canvas.addEventListener('pointerdown',e=>{
-    const rect=canvas.getBoundingClientRect();
-    mouse.x=((e.clientX-rect.left)/canvas.clientWidth)*2-1;
-    mouse.y=-((e.clientY-rect.top)/canvas.clientHeight)*2+1;
-    raycaster.setFromCamera(mouse,camera3D);
-    const hits=raycaster.intersectObjects(wbCompsGroup.children,true);
-    if(hits.length>0){
-      let obj=hits[0].object;
-      while(obj&&!obj.userData.compId&&obj.parent)obj=obj.parent;
-      if(obj&&obj.userData.compId){
-        state.selected=obj.userData.compId;
-        renderInspector();
-        highlight3DSelection();
-      }
-    }
+  // a click opens the card of the part, a double click switches it, as on the wall; a drag only turns the view
+  const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2(),box=new THREE.Box3(),at=new THREE.Vector3();
+  const aim=e=>{const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);raycaster.setFromCamera(mouse,camera3D);};
+  const table=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  benchPoint=e=>{aim(e);return raycaster.ray.intersectPlane(table,at)?{x:at.x/0.052+700,y:at.z/0.052+380}:null;};
+  const partAt=e=>{
+    aim(e);const hit=raycaster.intersectObjects(wbCompsGroup.children,true)[0];
+    if(hit){let o=hit.object;while(o&&!o.userData.compId)o=o.parent;if(o)return o.userData.compId;}
+    let best=null,d=1e9;   // between the lever and the base: the box around the part counts too
+    wbCompsGroup.children.forEach(g=>{if(raycaster.ray.intersectBox(box.setFromObject(g),at)){const k=at.distanceTo(camera3D.position);if(k<d){d=k;best=g.userData.compId;}}});
+    return best;
+  };
+  let down=null,last={id:null,t:0};
+  canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
+  window.addEventListener('pointerup',e=>{
+    const p=down;down=null;if(!p||Math.hypot(e.clientX-p.x,e.clientY-p.y)>8)return;
+    if(state.mode==='place'&&state.placeType){const q=benchPoint(e);if(q){placePart(state.placeType,q);if(!e.shiftKey)setMode('select');}return;}
+    const id=partAt(e),c=id&&compById(id),now=Date.now(),twice=c&&last.id===id&&now-last.t<380;
+    if(state.mode==='delete'){if(c)removeComp(id);return;}
+    last=twice?{id:null,t:0}:{id,t:now};state.selected=c?id:null;render();
+    if(c&&(c.type==='button'||c.type==='button_nc')&&simOut)momentaryPress(id);else if(twice)toggleComp(id);
   });
 
   window.addEventListener('resize',onResize3D);
   workbenchReady=true;
-  update3DWorkbench();
+  update3DWorkbench();if(state.comps.length<2)fit3DCamera('reset');
   animate3DWorkbench();
 }
 
 function onResize3D(){
   const container=$('container3D');
   if(!container||!renderer3D||!camera3D)return;
-  const w=container.clientWidth||900, h=container.clientHeight||680;
-  camera3D.aspect=w/h;
-  camera3D.updateProjectionMatrix();
-  renderer3D.setSize(w,h);
+  drawBehind(renderer3D,camera3D,$('free3D'));
 }
 
 function highlight3DSelection(){
@@ -143,7 +127,7 @@ function highlight3DSelection(){
         if(child.userData.wbBase)return;
         child.userData.wbBase=child.material;
         const k='wbsel'+child.material.uuid;
-        if(!M3D_CACHE[k]){const m=child.material.clone();if(m.emissive){m.emissive=new THREE.Color(0x0ea5e9);m.emissiveIntensity=0.45;}M3D_CACHE[k]=m;}
+        if(!M3D_CACHE[k]){const m=child.material.clone();if(m.emissive){m.emissive=new THREE.Color(0xffb400);m.emissiveIntensity=0.42;}M3D_CACHE[k]=m;}
         child.material=M3D_CACHE[k];
       }else if(child.userData.wbBase){
         child.material=child.userData.wbBase;delete child.userData.wbBase;
@@ -193,7 +177,7 @@ function update3DWorkbench(){
   // re-frame when a whole new circuit appears (example loaded / first open), not on every small edit
   const ids=state.comps.map(c=>c.id).sort();
   const old=wbFitIds?wbFitIds.split(','):[];
-  if(ids.length&&!ids.some(id=>old.indexOf(id)>=0))setTimeout(()=>fit3DCamera('reset'),0);
+  if(ids.length>1?!ids.some(id=>old.indexOf(id)>=0):!ids.length&&old.length)setTimeout(()=>fit3DCamera('reset'),0);
   wbFitIds=ids.join(',');
 
   // 2. Build 3D Wires (realistic insulated cables & animated particles)
@@ -289,13 +273,14 @@ function fit3DCamera(view){
   if(!camera3D||!controls3D)return;
   const box=new THREE.Box3();
   wbCompsGroup.children.forEach(o=>box.expandByObject(o));
-  if(box.isEmpty())box.set(new THREE.Vector3(-14,0,-8),new THREE.Vector3(14,4,8));
+  if(wbCompsGroup.children.length<2)box.union(new THREE.Box3(new THREE.Vector3(-14,0,-8),new THREE.Vector3(14,4,8)));   // room for the next parts
   const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
   const dirs={top:[0,1,0.02],front:[0,0.32,1],iso:[0.75,0.85,1],reset:[0,0.72,0.75]};
   const dir=new THREE.Vector3().fromArray(dirs[view]||dirs.reset).normalize();
   const vf=THREE.MathUtils.degToRad(camera3D.fov)/2,hf=Math.atan(Math.tan(vf)*camera3D.aspect);
-  const r=Math.max(6,Math.hypot(sz.x,sz.z)/2+2,sz.y);
-  const dist=r/Math.tan(Math.min(vf,hf))*0.9;
+  // as near as the whole circuit allows: its width against the width of the free place, its depth against the height
+  const tall=dir.y>.99?sz.z:sz.z*Math.abs(dir.y)+sz.y*Math.sqrt(1-dir.y*dir.y),wide=view==='iso'?Math.hypot(sz.x,sz.z):sz.x;
+  const dist=Math.max(16,(wide/2+2)/Math.tan(hf),(tall/2+2.5)/Math.tan(vf))+sz.z*.3;
   controls3D.target.copy(c);camera3D.position.copy(c).addScaledVector(dir,dist);
   controls3D.update();
 }

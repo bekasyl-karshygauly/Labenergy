@@ -1,5 +1,6 @@
 /* Labenergy service worker. Built by assemble.py from parts_offline.py: do not edit by hand. */
 const LIBS=[
+ "https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;600;700&display=swap",
  "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css",
  "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js",
  "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js",
@@ -7,10 +8,14 @@ const LIBS=[
  "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
  "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
 ];
-const APP='labenergy-app',LIB='labenergy-lib-808d2984';
+const STYLES=[
+ "https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;600;700&display=swap",
+ "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"
+];
+const APP='labenergy-app',LIB='labenergy-lib-cae580ed';
 const PAGE=new URL('./',self.location).href;
 const SHELL=[PAGE].concat(['manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'].map(p=>new URL(p,PAGE).href));
-const FONTS=LIBS.filter(u=>u.endsWith('.css')).map(u=>u.slice(0,u.lastIndexOf('/')+1)+'fonts/');
+const FONTS=STYLES.map(u=>new URL('fonts/',u).href).concat('https://fonts.gstatic.com/');
 const isLib=u=>LIBS.includes(u)||FONTS.some(f=>u.startsWith(f));
 
 /* a library file: from the cache, otherwise from the network into the cache */
@@ -24,7 +29,7 @@ async function lib(url){
 async function fill(){
   const need=async u=>{const r=await lib(u);if(!r.ok)throw new Error(u+' '+r.status);return r;};
   const res=await Promise.allSettled(LIBS.map(async u=>{
-    const r=await need(u);if(!u.endsWith('.css'))return;
+    const r=await need(u);if(!STYLES.includes(u))return;
     const css=await r.clone().text(),f=[...new Set([...css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map(m=>new URL(m[1],u).href))];
     await Promise.all(f.map(need));
   }));

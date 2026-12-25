@@ -8,7 +8,7 @@ ENGINE_JS = r"""
 /* ================= 3D ANATOMY ENGINE ================= */
 let anScene,anCamera,anRenderer,anControls,anReady=false,anLastT=0,anTime=0;
 let anCurrentType='breaker',anCurrentStepIdx=0,anCurrentDetailIdx=0,anActiveModel=null,anModelType=null;
-let anFlowActive=false,anFlowDir='electrons',anParticlesGroup=null,anHazardParticlesGroup=null,anFloor=null;
+let anFlowActive=false,anFlowDir='electrons',anParticlesGroup=null,anHazardParticlesGroup=null;
 let anAutoTourActive=false,anAutoTourTimer=null;
 let anRaycaster=null,anPointer=null,anHoverMeshes=[],anHoverKey=null,anPressInfo=null,anDownPos=null;
 let anCamGoal=null,anLookGoal=null,anModelRadius=4;
@@ -22,7 +22,7 @@ function anSteps(type){
   const list=d.steps.map(s=>Object.assign({},s));
   if(anHasPractice(type))list.push({sub:'ОПЫТ В ЦЕПИ',title:PRACTICE[type].title,practice:true,layersState:{}});
   const n=list.length;
-  list.forEach((s,i)=>{s.label=String(s.sub||'').replace(/·?\s*\d+\s*\/\s*\d+\s*$/,'').trim()+' · '+(i+1)+' / '+n;});
+  list.forEach((s,i)=>{s.label=capsToSentence(String(s.sub||'').replace(/·?\s*\d+\s*\/\s*\d+\s*$/,'').trim())+', шаг '+(i+1)+' из '+n;});
   return list;
 }
 function anCurStep(){return anSteps(anCurrentType)[anCurrentStepIdx]||{};}
@@ -32,11 +32,11 @@ function anIsPractice(){return !!anCurStep().practice&&!!anRig;}
 function anMakeEnvScene(){
   const s=new THREE.Scene();
   const geo=new THREE.SphereGeometry(50,32,16),pos=geo.attributes.position,cols=[];
-  for(let i=0;i<pos.count;i++){const y=pos.getY(i)/50;const c=new THREE.Color().setHSL(0.6,0.22,0.1+Math.max(0,y)*0.55);cols.push(c.r,c.g,c.b);}
+  for(let i=0;i<pos.count;i++){const y=pos.getY(i)/50;const c=new THREE.Color().setHSL(0.6,0.03,0.1+Math.max(0,y)*0.36);cols.push(c.r,c.g,c.b);}
   geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
   s.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
   [[0,40,0,30,1,30],[38,14,22,2,22,34],[-36,10,-14,2,16,26],[0,8,-40,30,10,2]].forEach(([x,y,z,a,b,c])=>{
-    const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),new THREE.MeshBasicMaterial({color:0xffffff}));m.position.set(x,y,z);s.add(m);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),new THREE.MeshBasicMaterial({color:0xa8a8a8}));m.position.set(x,y,z);s.add(m);
   });
   return s;
 }
@@ -45,24 +45,21 @@ function anMakeEnvScene(){
 function init3DAnatomy(){
   const container=$('anViewport');if(!container)return;
   if(!window.THREE){
-    if(!$('anNoGL'))container.insertAdjacentHTML('beforeend','<div class="an-nogl" id="anNoGL">⚠️ Не удалось загрузить three.js — проверь интернет и обнови страницу.</div>');
+    if(!$('anNoGL'))container.insertAdjacentHTML('beforeend','<div class="an-nogl" id="anNoGL">Не удалось загрузить three.js — проверь интернет и обнови страницу.</div>');
     return;
   }
   ensureM3D();
   const w=container.clientWidth||1000,h=container.clientHeight||600;
-  anScene=new THREE.Scene();anScene.background=new THREE.Color(0x070d1a);
+  anScene=new THREE.Scene();   // no background: the tiled wall of the page is behind the model
   anCamera=new THREE.PerspectiveCamera(38,w/h,0.1,500);anCamera.position.set(7,5,13);
   const canvas=$('anatomyCanvas3d');
-  anRenderer=new THREE.WebGLRenderer({canvas,antialias:true});
-  anRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));anRenderer.setSize(w,h,false);
+  anRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  anRenderer.setPixelRatio(glRatio());guardGL(anRenderer);drawBehind(anRenderer,anCamera,$('anFree'),narrow()?container:null);
   try{const pm=new THREE.PMREMGenerator(anRenderer);anScene.environment=pm.fromScene(anMakeEnvScene(),0.04).texture;pm.dispose();}catch(e){console.warn('env map',e);}
-  anScene.add(new THREE.HemisphereLight(0xdbeafe,0x1e293b,0.55));
-  const key=new THREE.DirectionalLight(0xffffff,0.85);key.position.set(9,15,11);anScene.add(key);
-  const rim=new THREE.DirectionalLight(0x60a5fa,0.45);rim.position.set(-10,6,-12);anScene.add(rim);
+  anScene.add(new THREE.HemisphereLight(0xffffff,0x6b6f73,0.4));
+  const key=new THREE.DirectionalLight(0xffffff,0.52);key.position.set(9,15,11);anScene.add(key);
+  const rim=new THREE.DirectionalLight(0xffffff,0.3);rim.position.set(-10,6,-12);anScene.add(rim);
   const fill=new THREE.DirectionalLight(0xfff7ed,0.25);fill.position.set(-8,-4,10);anScene.add(fill);
-  anFloor=new THREE.Group();
-  [3,5.5,8,11].forEach((r,i)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r-0.03,r+0.03,72),new THREE.MeshBasicMaterial({color:0x1e3a5f,side:THREE.DoubleSide,transparent:true,opacity:0.32-i*0.06}));m.rotation.x=-Math.PI/2;anFloor.add(m);});
-  anScene.add(anFloor);
   anParticlesGroup=new THREE.Group();anScene.add(anParticlesGroup);
   anHazardParticlesGroup=new THREE.Group();anScene.add(anHazardParticlesGroup);
   if(THREE.OrbitControls){
@@ -110,15 +107,14 @@ function anSyncHintsBtn(){const b=$('anHintsBtn'),page=document.querySelector('.
 function anTogglePicker(e){if(e)e.stopPropagation();const p=$('anPickerBar');if(p)p.classList.toggle('open');}
 function onResizeAnatomy(){
   const c=$('anViewport');if(!c||!anRenderer||!anCamera)return;
-  const w=c.clientWidth||1000,h=c.clientHeight||600;
-  anCamera.aspect=w/h;anCamera.updateProjectionMatrix();anRenderer.setSize(w,h,false);
+  drawBehind(anRenderer,anCamera,$('anFree'),narrow()?c:null);
   if(anRig)anFrameRig();
 }
 
 /* ---------- apparatus picker & steps ---------- */
 function buildAnatomyPicker(){
   const bar=$('anPickerBar');if(!bar)return;
-  bar.innerHTML=`<div class="an-pick-head">Выбери аппарат <small><span class="an-pick-lab">опыт</span> — есть стенд «Опыт в цепи»</small></div><div class="an-pick-grid">`+Object.keys(ANATOMY_DATA).filter(t=>!ANATOMY_DATA[t].hidden).map(t=>{const d=ANATOMY_DATA[t];
+  bar.innerHTML=`<div class="an-pick-head">Выбери аппарат <small>Аппарат с меткой <span class="an-pick-lab">опыт</span> можно испытать в цепи</small></div><div class="an-pick-grid">`+Object.keys(ANATOMY_DATA).filter(t=>!ANATOMY_DATA[t].hidden).map(t=>{const d=ANATOMY_DATA[t];
     const nm=d.name.replace(/\s*\([^)]*\)\s*$/,'');
     return `<button class="an-pick-item ${t===anCurrentType?'active':''}" onclick="setAnatomyApparatus('${t}')"><b>${d.code}</b><span>${nm}</span>${anHasPractice(t)?'<i class="an-pick-lab">опыт</i>':''}</button>`;}).join('')+'</div>';
   const nmEl=$('anAppName');if(nmEl&&ANATOMY_DATA[anCurrentType])nmEl.textContent=ANATOMY_DATA[anCurrentType].name;
@@ -140,7 +136,6 @@ function anReplaceModel(type){
   anActiveModel.position.sub(c);
   anActiveModel.userData.home={p:anActiveModel.position.clone(),s:anActiveModel.scale.clone(),r:anActiveModel.rotation.clone(),st:Object.assign({},anActiveModel.userData.state)};
   anModelRadius=Math.max(2,box.getBoundingSphere(new THREE.Sphere()).radius);
-  anFloor.position.y=box.min.y-c.y-0.05;
   anModelType=type;
 }
 function loadAnatomyType(type,stepIdx){
@@ -153,14 +148,14 @@ function loadAnatomyType(type,stepIdx){
   const step=steps[anCurrentStepIdx];
   $('anStep').textContent=step.label;
   $('anTitle').textContent=step.title;
-  $('anMetric').innerHTML=`${data.metric.label} <b>${data.metric.val}</b>${data.metric.sub?`<small>${data.metric.sub}</small>`:''}`;
+  $('anMetric').innerHTML=tidy(`${capsToSentence(data.metric.label)} <b>${data.metric.val}</b>${data.metric.sub?`<small>${data.metric.sub}</small>`:''}`);
   if(typeChanged||!anActiveModel){anDestroyRig();anReplaceModel(type);anCurrentDetailIdx=0;}
   anApplyLayers();
   $('anPrevBtn').disabled=anCurrentStepIdx===0;
   $('anNextBtn').disabled=anCurrentStepIdx===steps.length-1;
   $('anDots').innerHTML=steps.map((s,i)=>`<div class="an-dot ${i===anCurrentStepIdx?'active':''} ${s.practice?'lab':''}" title="${s.title.replace(/"/g,'')}" onclick="loadAnatomyType('${type}',${i})"></div>`).join('');
   const page=document.querySelector('.an-page');
-  const sideT=$('anSideTitle');if(sideT)sideT.textContent=step.practice?'🧪 Опыт в цепи':'📋 Детали аппарата';
+  const sideT=$('anSideTitle');if(sideT)sideT.textContent=step.practice?'Опыт в цепи':'Детали аппарата';
   if(step.practice){
     anBuildRig(type);if(page)page.classList.add('practice-mode');
     anFrameRig();
@@ -243,7 +238,8 @@ function showDetail(idx,smooth){
   // fit the whole apparatus into the visible canvas (works for any window shape), then come a bit closer
   const vf=THREE.MathUtils.degToRad(anCamera.fov)/2,hf=Math.atan(Math.tan(vf)*(anCamera.aspect||1.5));
   const dist=Math.max(4,anModelRadius/Math.sin(Math.min(vf,hf))*0.92);
-  anGlideTo(P.clone().add(dir.multiplyScalar(dist)),P,smooth===false);
+  const look=P.clone().multiplyScalar(0.28);   // the apparatus stands in the middle of the scene
+  anGlideTo(look.clone().add(dir.multiplyScalar(dist)),look,smooth===false);
   anFlashDetail(detail.id);
   const cardsLayer=$('anCardsLayer');
   if(cardsLayer){
@@ -252,18 +248,18 @@ function showDetail(idx,smooth){
     setTimeout(()=>{
       cardsLayer.innerHTML=`
         <div class="an-detail-card" id="activeDetailCard">
-          <div class="an-card-header"><span class="an-card-badge">ДЕТАЛЬ ${anCurrentDetailIdx+1} ИЗ ${data.details.length}</span><span class="an-card-counter">${layerName}</span></div>
+          <div class="an-card-header"><span class="an-card-badge">Деталь ${anCurrentDetailIdx+1} из ${data.details.length}</span><span class="an-card-counter">${layerName}</span></div>
           <h3 class="an-detail-title">${detail.title}</h3>
-          <div class="an-sec-item an-sec-what"><strong>🔹 Устройство и принцип</strong>${detail.what}</div>
-          <div class="an-sec-item an-sec-danger"><strong>⚡ Опасность</strong>${detail.danger}</div>
-          <div class="an-sec-item an-sec-burns"><strong>💥 Что сгорит при ошибке</strong>${detail.burns}</div>
-          <div class="an-sec-item an-sec-rule"><strong>🛡️ Как правильно</strong>${detail.rule}</div>
+          <div class="an-sec-item an-sec-what"><strong>Устройство и принцип</strong>${leadFmt(detail.what)}</div>
+          <div class="an-sec-item an-sec-danger"><strong>Опасность</strong>${leadFmt(detail.danger)}</div>
+          <div class="an-sec-item an-sec-burns"><strong>Что сгорит при ошибке</strong>${leadFmt(detail.burns)}</div>
+          <div class="an-sec-item an-sec-rule"><strong>Как правильно</strong>${leadFmt(detail.rule)}</div>
           <div class="an-card-actions">
-            <button class="an-card-btn" onclick="anPrevDetail()" ${anCurrentDetailIdx===0?'disabled':''}>◀ Пред.</button>
-            <button class="an-card-btn primary" onclick="anNextDetail()" ${anCurrentDetailIdx===data.details.length-1?'disabled':''}>След. ▶</button>
-            <button class="an-card-btn hazard" onclick="anTriggerHazardDemo()">⚠️ Авария</button>
+            <button class="an-card-btn" onclick="anPrevDetail()" ${anCurrentDetailIdx===0?'disabled':''}>Пред.</button>
+            <button class="an-card-btn primary" onclick="anNextDetail()" ${anCurrentDetailIdx===data.details.length-1?'disabled':''}>След. </button>
+            <button class="an-card-btn hazard" onclick="anTriggerHazardDemo()">Авария</button>
           </div>
-          ${anHasPractice(anCurrentType)?`<button class="an-card-btn lab" onclick="loadAnatomyType('${anCurrentType}',${anSteps(anCurrentType).length-1})">🧪 Попробовать в цепи</button>`:''}
+          ${anHasPractice(anCurrentType)?`<button class="an-card-btn lab" onclick="loadAnatomyType('${anCurrentType}',${anSteps(anCurrentType).length-1})">Попробовать в цепи</button>`:''}
         </div>`;
     },110);
   }
@@ -276,10 +272,10 @@ function anToggleAutoTour(){
   if(anAutoTourTimer)clearInterval(anAutoTourTimer);
   if(anAutoTourActive){
     if(anCurStep().practice)loadAnatomyType(anCurrentType,0);
-    if(btn){btn.textContent='⏸ Пауза';btn.classList.add('active');}
+    if(btn){btn.textContent='Пауза';btn.classList.add('active');}
     anAutoTourTimer=setInterval(()=>{const d=ANATOMY_DATA[anCurrentType];if(!d||anCurStep().practice)return;showDetail((anCurrentDetailIdx+1)%d.details.length,true);},4500);
-    toast('▶ Автопросмотр: детали меняются каждые 4,5 с');
-  }else{if(btn){btn.textContent='▶ Автопросмотр деталей';btn.classList.remove('active');}}
+    toast('Автопросмотр: детали меняются каждые 4,5 с');
+  }else{if(btn){btn.textContent='Автопросмотр деталей';btn.classList.remove('active');}}
 }
 
 /* ---------- hazard demo ---------- */
@@ -287,11 +283,11 @@ function anTriggerHazardDemo(){
   const data=ANATOMY_DATA[anCurrentType];if(!data||!data.details)return;
   const detail=data.details[anCurrentDetailIdx];const modal=$('anHazardModal');if(!modal||!detail)return;
   const hz=detail.hazard||{title:'Аварийное повреждение',desc:detail.burns};
-  $('anHazardHead').innerHTML=`⚠️ Авария в реальности: ${hz.title}`;
+  $('anHazardHead').innerHTML=`Авария в реальности: ${hz.title}`;
   $('anHazardBody').innerHTML=`<p><b>Что происходит при ошибке монтажа или эксплуатации:</b></p>
-    <p style="margin:8px 0 14px;font-size:14px;line-height:1.6">${hz.desc}</p>
-    <div class="an-hz-box red"><b>⚡ Последствия для человека:</b><div>${detail.danger}</div></div>
-    <div class="an-hz-box green"><b>🛡️ Как защититься:</b><div>${detail.rule}</div></div>`;
+    <p style="margin:8px 0 14px;font-size:14px;line-height:1.6">${leadFmt(hz.desc)}</p>
+    <div class="an-hz-box red"><b>Последствия для человека:</b><div>${leadFmt(detail.danger)}</div></div>
+    <div class="an-hz-box green"><b>Как защититься:</b><div>${leadFmt(detail.rule)}</div></div>`;
   modal.classList.add('show');
   if(!anCurStep().practice)createHazardSparkBurst(anDetailPoint(detail));
 }
@@ -325,7 +321,7 @@ function anPick(e){
 }
 function anHlMat(mat){
   const k='h'+mat.uuid;if(M3D_CACHE[k])return M3D_CACHE[k];
-  const x=mat.clone();if(x.emissive){x.emissive=new THREE.Color(0x38bdf8);x.emissiveIntensity=0.38;}
+  const x=mat.clone();if(x.emissive){x.emissive=new THREE.Color(0xffb400);x.emissiveIntensity=0.38;}
   return M3D_CACHE[k]=x;
 }
 function anClearHover(){
@@ -385,7 +381,7 @@ function anOnPointerUp(e){
     const d=ANATOMY_DATA[anCurrentType],i=(d.details||[]).findIndex(x=>x.id===m.userData.detail||x.layer===m.userData.detail);
     if(i>=0){showDetail(i,true);return;}
   }
-  toast('🔎 '+m.userData.part);
+  toast(''+m.userData.part);
 }
 function anRigKeyOf(root){if(!anRig)return null;for(const k in anRig.objs)if(anRig.objs[k]===root)return k;return null;}
 function anDoAction(m,action,phase){
@@ -444,20 +440,20 @@ function anRefreshFlows(){
 function updateFlowButtonUI(){
   const b=$('anFlowBtn');if(!b)return;
   const on=anRig?true:anFlowActive;
-  b.innerHTML=on?'⏹ Скрыть ток':'⚡ Пустить ток';b.classList.toggle('active',on);
+  b.innerHTML=on?'Скрыть ток':'Пустить ток';b.classList.toggle('active',on);
   b.disabled=!!anRig;
 }
 function anToggleFlow(){if(anRig)return;anFlowActive=!anFlowActive;updateFlowButtonUI();anRefreshFlows();}
 function anToggleDirection(){
   anFlowDir=anFlowDir==='electrons'?'current':'electrons';
-  $('anDirBtn').textContent=anFlowDir==='electrons'?'🔵 e⁻ (от − к +)':'🟡 I (от + к −)';
+  $('anDirBtn').textContent=anFlowDir==='electrons'?'e⁻ (от − к +)':'I (от + к −)';
   anFlowSig='';anRefreshFlows();
   toast(anFlowDir==='electrons'?'Показано движение электронов: от «−» к «+»':'Показан технический ток: от «+» к «−»');
 }
 function anInsertToBuilder(){
-  if(typeof DEFS==='undefined'||!DEFS[anCurrentType]){toast('Этого элемента нет в конструкторе');return;}
+  if(typeof DEFS==='undefined'||!DEFS[anCurrentType]){toast('Этой детали нет в мастерской');return;}
   goPage('builder');pickPlace(anCurrentType);
-  toast(`Выбран: ${ANATOMY_DATA[anCurrentType].name} — кликни на поле конструктора`);
+  toast('Кликни туда, где поставить деталь');
 }
 
 /* ================= «ОПЫТ В ЦЕПИ» — PRACTICE BENCH ================= */
@@ -476,9 +472,10 @@ function anBuildRig(type){
   const rig={type,P,objs:{},group:new THREE.Group(),wires:[],wireGroup:new THREE.Group(),probeGroup:new THREE.Group(),
     st:P.init(),h:{},done:P.tasks.map(()=>false),probe:P.probes[0].id,answer:null,statusKey:'',complete:false};
   anRig=rig;anScene.add(rig.group);rig.group.add(rig.wireGroup,rig.probeGroup);
-  const bench=mRBox(23,0.5,13.5,0.45,M.plastics.navy);bench.position.set(0,-0.25,0.4);bench.userData.bench=true;rig.group.add(bench);
-  [-6.0,6.8].forEach((z,i)=>{const s=mBox(21.5,0.02,0.08,new THREE.MeshBasicMaterial({color:i?0x3b82f6:0xef4444}));s.position.set(0,0.01,z);s.userData.bench=true;rig.group.add(s);});
-  anFloor.visible=false;
+  // the same wooden bench as in the workshop, as wide as the window
+  [[0,-0.2,14.2,0.4,40,'--wood'],[0,-0.18,-6.05,0.42,0.5,'--wood-l']].forEach(([x,y,z,h,d,col])=>{
+    const b=mBox(160,h,d,new THREE.MeshBasicMaterial({color:themeColor(col,'#b87436')}));b.position.set(x,y,z);b.userData.bench=true;rig.group.add(b);
+  });
   // the apparatus under test sits on a pivot so it can be flipped around its centre
   const dut=anActiveModel;rig.pivot=new THREE.Group();rig.pivot.position.set(0,0,0.4);rig.group.add(rig.pivot);
   rig.pivot.add(dut);dut.position.set(0,0,0);dut.scale.copy(dut.userData.home.s);dut.rotation.copy(dut.userData.home.r);
@@ -502,7 +499,6 @@ function anDestroyRig(){
   const dut=anRig.objs.dut;
   if(dut){anScene.add(dut);const h=dut.userData.home;dut.position.copy(h.p);dut.scale.copy(h.s);dut.rotation.copy(h.r);dut.userData.state=Object.assign({},h.st);dut.userData.setState({});}
   anScene.remove(anRig.group);anRig=null;anFlowSig='';
-  if(anFloor)anFloor.visible=true;
   anClearFlows();
   ['anPrCallouts','anPrStatus','anPrBar','anPrReadout','anPrProbes'].forEach(id=>{const e=$(id);if(e)e.innerHTML='';});
   const page=document.querySelector('.an-page');if(page)page.classList.remove('practice-mode');
@@ -606,7 +602,7 @@ function anRigRefresh(full){
   // tasks (sequential)
   let newly=false;
   P.tasks.forEach((t,i)=>{if(!rig.done[i]&&(i===0||rig.done[i-1])&&t.check(rig.st,rig.h,rig)){rig.done[i]=true;newly=true;}});
-  if(newly&&rig.done.every(Boolean)&&!rig.complete){rig.complete=true;setTimeout(()=>toast('🎉 Опыт пройден! Теперь ты знаешь, как это работает в цепи'),300);}
+  if(newly&&rig.done.every(Boolean)&&!rig.complete){rig.complete=true;setTimeout(()=>toast('Опыт пройден! Теперь ты знаешь, как это работает в цепи'),300);}
   anRenderPracticeUI(full||newly);
 }
 function anSetProbe(id){if(!anRig)return;anRig.probe=id;anRigRefresh(true);}
@@ -618,10 +614,10 @@ function anRenderPracticeUI(full){
   const P=rig.P,r=rig.r,pr=P.probes.find(p=>p.id===rig.probe)||P.probes[0];
   const V=(r.V&&r.V[pr.id])||0;
   const ro=$('anPrReadout');
-  if(ro)ro.innerHTML=`<div class="an-pr-ro-label">${pr.label}</div><div class="an-pr-ro-val">${pFmtV(V)} · ${pFmtI(r.I||0)} · ${r.loadText||''}</div>`;
+  if(ro)ro.innerHTML=`<div class="an-pr-ro-label">${pr.label}</div><div class="an-pr-ro-val"><span>${pFmtV(V)}</span><span>${pFmtI(r.I||0)}</span><span>${r.loadText||''}</span></div>`;
   const st=P.status?P.status(rig.st,r):null,sk=st?st.t+st.d:'';
   const se=$('anPrStatus');
-  if(se&&sk!==rig.statusKey){rig.statusKey=sk;se.innerHTML=st?`<div class="an-pr-status-card"><b>${st.t}</b><div>${st.d}</div></div>`:'';se.classList.remove('pop');void se.offsetWidth;se.classList.add('pop');}
+  if(se&&sk!==rig.statusKey){rig.statusKey=sk;se.innerHTML=st?`<div class="an-pr-status-card"><b>${capsToSentence(st.t)}</b><div>${st.d}</div></div>`:'';se.classList.remove('pop');void se.offsetWidth;se.classList.add('pop');}
   if(!full)return;
   const pb=$('anPrProbes');
   if(pb)pb.innerHTML=`<span class="an-pr-probes-lbl">Мультиметр</span>`+P.probes.map(p=>`<button class="an-pr-pill ${p.id===rig.probe?'active':''}" onclick="anSetProbe('${p.id}')">${p.label}</button>`).join('');
@@ -631,8 +627,8 @@ function anRenderPracticeUI(full){
   const tasks=P.tasks.map((t,i)=>`<li class="an-pr-task ${rig.done[i]?'done':''} ${!rig.done[i]&&(i===0||rig.done[i-1])?'cur':''}"><i>${rig.done[i]?'✓':i+1}</i><span>${t.text}</span></li>`).join('');
   const pd=P.predict;let pred='';
   if(pd){
-    if(rig.answer===null)pred=`<div class="an-pr-sec"><div class="an-pr-sec-t">🤔 Предскажи</div><div class="an-pr-q">${pd.q}</div><div class="an-pr-opts">${pd.options.map((o,i)=>`<button class="an-pr-opt" onclick="anAnswerPredict(${i})">${o}</button>`).join('')}</div></div>`;
-    else{const ok=rig.answer===pd.correct;pred=`<div class="an-pr-sec"><div class="an-pr-sec-t">🤔 Предскажи</div><div class="an-pr-q ${ok?'ok':'bad'}">${ok?'✅ Верно!':'❌ Не совсем. Правильно: «'+pd.options[pd.correct]+'»'}</div><div class="an-pr-why">${pd.explain}</div></div>`;}
+    if(rig.answer===null)pred=`<div class="an-pr-sec"><div class="an-pr-sec-t">Предскажи</div><div class="an-pr-q">${pd.q}</div><div class="an-pr-opts">${pd.options.map((o,i)=>`<button class="an-pr-opt" onclick="anAnswerPredict(${i})">${o}</button>`).join('')}</div></div>`;
+    else{const ok=rig.answer===pd.correct;pred=`<div class="an-pr-sec"><div class="an-pr-sec-t">Предскажи</div><div class="an-pr-q ${ok?'ok':'bad'}">${ok?'Верно!':'Не совсем. Правильно: «'+pd.options[pd.correct]+'»'}</div><div class="an-pr-why">${tidy(pd.explain)}</div></div>`;}
   }
   const acts=(P.actions||[]).map(a=>{
     const cls='an-pr-act'+(a.danger?' danger':'')+(a.green?' green':'')+(a.toggle&&anActOn(a.id)?' on':'');
@@ -640,14 +636,15 @@ function anRenderPracticeUI(full){
                  :`<button class="${cls}" onclick="anPracticeAction('${a.id}','down')">${a.label}</button>`;
   }).join('');
   const nDone=rig.done.filter(Boolean).length;
-  bar.innerHTML=`<div class="an-pr-sec"><div class="an-pr-sec-t">🎛 Управление <small>или кликай по детали прямо в 3D</small></div><div class="an-pr-acts">${acts}</div></div>
-    <div class="an-pr-sec"><div class="an-pr-sec-t">✋ Твой ход <small>${nDone} / ${P.tasks.length}</small><button class="an-pr-reset" title="Начать опыт заново" onclick="anResetPractice()">↺ заново</button></div><ol class="an-pr-tasks">${tasks}</ol>${rig.complete?'<div class="an-pr-done">🎉 Опыт пройден!</div>':''}</div>
+  bar.innerHTML=`<div class="an-pr-sec"><div class="an-pr-sec-t">Управление <small>или кликай по деталям</small></div><div class="an-pr-acts">${acts}</div></div>
+    <div class="an-pr-sec"><div class="an-pr-sec-t">Твой ход <small>${nDone} из ${P.tasks.length}</small><button class="an-pr-reset" title="Начать опыт заново" onclick="anResetPractice()">заново</button></div><ol class="an-pr-tasks">${tasks}</ol>${rig.complete?'<div class="an-pr-done">Опыт пройден!</div>':''}</div>
     ${pred}`;
 }
 function anActOn(id){const s=anRig&&anRig.st;if(!s)return false;return(id==='nohold'&&s.noHold)||(id==='half'&&s.half)||(id==='stall'&&s.stalled);}
 
 /* ---------- callouts (leader lines) ---------- */
-function toScreenCoord(v,cam,w,h){const p=v.clone().project(cam);return{x:(p.x*0.5+0.5)*w,y:(-p.y*0.5+0.5)*h,visible:p.z<1&&p.z>-1};}
+/* where a point of the scene is on the screen, counted from the corner of the viewport */
+function toScreenCoord(v,cam,vr){const p=v.clone().project(cam),r=anRenderer.domElement.getBoundingClientRect();return{x:(p.x*0.5+0.5)*r.width+r.left-vr.left,y:(-p.y*0.5+0.5)*r.height+r.top-vr.top,visible:p.z<1&&p.z>-1};}
 function updateCalloutPositions(){
   const svg=$('anCalloutSvg'),vp=$('anViewport');if(!svg||!vp||!anCamera)return;
   const w=vp.clientWidth||1000,h=vp.clientHeight||600,vr=vp.getBoundingClientRect();
@@ -656,28 +653,28 @@ function updateCalloutPositions(){
   if(anRig){
     const cards=document.querySelectorAll('#anPrCallouts .an-pr-callout');
     (anRig.P.callouts||[]).forEach((c,i)=>{
-      const card=cards[i];if(!card)return;
+      const card=cards[i];if(!card||narrow())return;
       const k=anRigKeyWorld(c.at);if(!k){card.style.display='none';return;}
-      const p=toScreenCoord(k.p,anCamera,w,h);if(!p.visible){card.style.display='none';return;}
+      const p=toScreenCoord(k.p,anCamera,vr);if(!p.visible){card.style.display='none';return;}
       card.style.display='';
       const cw=card.offsetWidth||220,ch=card.offsetHeight||60;
       let cx=p.x-cw-60;if(cx<10)cx=p.x+60;
       let cy=p.y+(i===0?-ch-36:36);
       cx=Math.max(10,Math.min(w-cw-10,cx));cy=Math.max(10,Math.min(h-ch-10,cy));
       card.style.left=cx+'px';card.style.top=cy+'px';
-      const ax=cx+cw/2<p.x?cx+cw:cx;out+=line(ax,cy+ch/2,p.x,p.y,'#67e8f9');
+      const ax=cx+cw/2<p.x?cx+cw:cx;out+=line(ax,cy+ch/2,p.x,p.y,themeColor('--callout','#67e8f9'));
     });
     svg.innerHTML=document.querySelector('.an-page.hide-hints')?'':out;return;
   }
   const data=ANATOMY_DATA[anCurrentType],detail=data&&data.details?data.details[anCurrentDetailIdx]:null;
   if(!detail||!anActiveModel){svg.innerHTML='';return;}
-  const p=toScreenCoord(anDetailPoint(detail),anCamera,w,h);
+  const p=toScreenCoord(anDetailPoint(detail),anCamera,vr);
   const card=$('activeDetailCard');
   if(!p.visible||!card){svg.innerHTML='';return;}
   const r=card.getBoundingClientRect();
-  if(!r.width||document.querySelector('.an-page.side-collapsed')){svg.innerHTML=`<circle cx="${p.x}" cy="${p.y}" r="4" fill="#38bdf8"/><circle cx="${p.x}" cy="${p.y}" r="10" stroke="#38bdf8" stroke-width="1.4" fill="none"><animate attributeName="r" values="6;13;6" dur="2s" repeatCount="indefinite"/></circle>`;return;}
+  if(!r.width||narrow()||document.querySelector('.an-page.side-collapsed')){const cc=themeColor('--callout','#38bdf8');svg.innerHTML=`<circle cx="${p.x}" cy="${p.y}" r="4" fill="${cc}"/><circle cx="${p.x}" cy="${p.y}" r="10" stroke="${cc}" stroke-width="1.4" fill="none"><animate attributeName="r" values="6;13;6" dur="2s" repeatCount="indefinite"/></circle>`;return;}
   const y0=Math.max(20,Math.min(h-20,r.top-vr.top+40));
-  svg.innerHTML=line(Math.min(w,r.left-vr.left),y0,p.x,p.y,'#38bdf8');
+  svg.innerHTML=line(Math.min(w,r.left-vr.left),y0,p.x,p.y,themeColor('--callout','#38bdf8'));
 }
 
 /* ---------- main loop ---------- */
@@ -693,8 +690,6 @@ function animateAnatomy(now){
     if(anCamera.position.distanceTo(anCamGoal)<0.02){anCamGoal=null;anLookGoal=null;}
   }
   if(anControls)anControls.update();
-  // in practice mode shift the picture up so the bench is not hidden behind the task bar
-  if(anCamera.view&&anCamera.view.enabled)anCamera.clearViewOffset();
   if(anActiveModel)anActiveModel.userData.tick(dt,anTime);
   if(anRig){
     for(const k in anRig.objs)if(anRig.objs[k]!==anActiveModel)anRig.objs[k].userData.tick(dt,anTime);

@@ -1,5 +1,5 @@
 {
-  "name": "Labenergy — тренажёр электрика",
+  "name": "Labenergy, тренажёр электрика",
   "short_name": "Labenergy",
   "description": "3D-лаборатория электрика: конструктор схем, щиток, поиск неисправностей, расчёт кабеля и тест.",
   "lang": "ru",
@@ -7,8 +7,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#3aa6a0",
+  "theme_color": "#3aa6a0",
   "icons": [
     {
       "src": "icons/icon-192.png",

@@ -114,8 +114,12 @@ function mLabel(text,w,h,o){
   const pw=o.pw||256,ph=Math.max(16,Math.round(pw*h/w));
   const tex=canvasTex(pw,ph,(x,W,H)=>{
     if(o.bg){x.fillStyle=o.bg;x.fillRect(0,0,W,H);}else x.clearRect(0,0,W,H);
-    const lines=String(text).split('\n'),fs=o.size||Math.floor(H/lines.length*0.72);
-    x.fillStyle=o.fg||'#111827';x.font=`${o.weight||800} ${fs}px Segoe UI,Inter,Arial,sans-serif`;
+    const lines=String(text).split('\n'),face=n=>`${o.weight||800} ${n}px Segoe UI,Inter,Arial,sans-serif`;
+    let fs=o.size||Math.floor(H/lines.length*0.72);
+    x.fillStyle=o.fg||'#111827';x.font=face(fs);
+    // a long line shrinks to the plate instead of running off its edge
+    const wide=Math.max(...lines.map(s=>x.measureText(s).width)),room=W*(o.align==='left'?0.9:0.94);
+    if(wide>room){fs=Math.floor(fs*room/wide);x.font=face(fs);}
     x.textAlign=o.align||'center';x.textBaseline='middle';
     lines.forEach((ln,i)=>x.fillText(ln,o.align==='left'?W*0.06:W/2,H/2+(i-(lines.length-1)/2)*fs*1.12));
   });

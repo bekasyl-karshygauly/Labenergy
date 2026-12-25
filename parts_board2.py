@@ -63,7 +63,7 @@ const bdMakeDiff=(g,add,def)=>{
 /* ---------- devices ---------- */
 BD_DEV.spd={name:'УЗИП тип 2 (защита от импульсов)',short:'УЗИП',chip:'УЗИП',kind:'spd',slots:2,terms:{Lin:[-0.9,'top','L'],Nin:[0.9,'top','N'],PE:[0,'bottom','PE']},pairs:[],make:(g,add)=>{add(createSPDModel());}};
 [63,25].forEach(I=>{BD_DEV['uzm'+I]={name:`Реле напряжения ${I} А`,short:'Реле напряжения',chip:`Реле U ${I} А`,kind:'uzm',slots:2,In:I,terms:bdLNterms(),pairs:BD_LNPAIRS,make:(g,add)=>{add(createVoltRelayModel(I));}};});
-[[16,10],[16,30],[25,30]].forEach(([I,mA])=>{BD_DEV[`diff${I}_${mA}`]={name:`Дифавтомат C${I} ${mA} мА, тип A`,short:`АВДТ C${I}/${mA} мА`,chip:`C${I} · ${mA} мА`,kind:'diff',slots:2,In:I,mA,terms:bdLNterms(),pairs:BD_LNPAIRS,make:bdMakeDiff};});
+[[16,10],[16,30],[25,30]].forEach(([I,mA])=>{BD_DEV[`diff${I}_${mA}`]={name:`Дифавтомат C${I} ${mA} мА, тип A`,short:`АВДТ C${I}/${mA} мА`,chip:`C${I}, ${mA} мА`,kind:'diff',slots:2,In:I,mA,terms:bdLNterms(),pairs:BD_LNPAIRS,make:bdMakeDiff};});
 
 /* residual-current devices that open the phase of a group, the most sensitive first */
 function bdResidual(g){
@@ -94,12 +94,12 @@ function bdModernBuild(){
 }
 BD_MODES.modern={
   slots:20,store:'el_board2',need:[10,20],lab:'board2',panel:0x55657a,pad:0.8,viewY:-1.5,
-  title:'Собери современный щиток',
-  task:'Вводной автомат → УЗИП → счётчик → реле напряжения → УЗО и дифавтоматы → 5 групп: свет, розетки, плита, ванная, стиральная',
+  title:'Современный щиток',
+  task:'По порядку: вводной автомат, УЗИП, счётчик, реле напряжения, УЗО и дифавтоматы, а за ними 5 групп.',
   pal:[
     {t:'Ввод и учёт',items:['qf2','meter']},
     {t:'От скачков напряжения',items:['spd','uzm63','uzm25']},
-    {t:'УЗО 2P · 30 мА',items:['rcd40','rcd25']},
+    {t:'УЗО 2P, 30 мА',items:['rcd40','rcd25']},
     {t:'Дифавтоматы',items:['diff16_10','diff16_30','diff25_30']},
     {t:'Автоматы 1P',items:['qf6','qf10','qf16','qf25','qf32','qf40'],cls:'six'}
   ],
@@ -169,12 +169,12 @@ BD_MODES.modern={
       if(d.on===false||d.tripped)return;
       const o=bdUF(new Set([d.id]));
       const g=BD_GROUPS.find(g=>all.same('in:L','g:'+g.id+':L')&&!o.same('in:L','g:'+g.id+':L')&&o.same('in:N','g:'+g.id+':N'));
-      if(g){d.tripped=true;hit=true;bdMsg('error',`🛡 Дифавтомат линии «${g.name}» отключился сразу: ноль линии идёт мимо него, токи L и N не равны.`);bdSpark(d);}
+      if(g){d.tripped=true;hit=true;bdMsg('error',`Дифавтомат линии «${g.name}» отключился сразу: ноль линии идёт мимо него, токи L и N не равны.`);bdSpark(d);}
     });
     return hit;
   },
   tests(){
-    return `<button class="an-pr-act danger" onclick="bdTest('bath')">🛁 Касание фазы в ванной</button><button class="an-pr-act danger" onclick="bdTest('surge')">🌩 Грозовой импульс</button><button class="an-pr-act ${bd.U>265?'on':'danger'}" onclick="bdTest('neutral')">${bd.U>265?'🔧 Починить ноль в доме':'✂️ Обрыв нуля в доме'}</button>`;
+    return `<button class="an-pr-act danger" onclick="bdTest('bath')">Касание фазы в ванной</button><button class="an-pr-act danger" onclick="bdTest('surge')">Грозовой импульс</button><button class="an-pr-act ${bd.U>265?'on':'danger'}" onclick="bdTest('neutral')">${bd.U>265?'Починить ноль в доме':'Обрыв нуля в доме'}</button>`;
   },
   /* true: the test has been handled here; other tests are the same as on the basic board */
   test(kind){
@@ -185,27 +185,27 @@ BD_MODES.modern={
       if(!bath){bd.leakFx=true;setTimeout(()=>{bd.leakFx=false;bdApplyStates();},1500);}
       if(d&&mA>=lim){
         d.tripped=true;bdSpark(d);
-        bdMsg('success',bath?`🛡 Касание фазы в ванной, через тело ${mA} мА: ${nm} на ${lim} мА отключил линию. От такого тока рука уже не разжимается, а аппарат на 30 мА мог бы его не заметить.`:`🛡 Человек коснулся фазы в розетке: утечка ${mA} мА, ${nm} на ${lim} мА отключил${nm==='УЗО'?'о':''} линию за сотые доли секунды.`);
-      }else if(d)bdMsg('error',`☠️ Касание фазы в ванной, через тело ${mA} мА: ${nm} на ${lim} мА не сработал${nm==='УЗО'?'о':''}. Такой аппарат обязан отключить при ${lim} мА, а ниже ${lim/2} мА не отключает. Поставь в ванную 10 мА.`);
-      else bdMsg('error',`☠️ Человек коснулся фазы ${bath?'в ванной':'в розетке'}: через тело течёт ${mA} мА, а защиты от утечки на этой линии нет.`);
+        bdMsg('success',bath?`Касание фазы в ванной, через тело ${mA} мА: ${nm} на ${lim} мА отключил линию. От такого тока рука уже не разжимается, а аппарат на 30 мА мог бы его не заметить.`:`Человек коснулся фазы в розетке: утечка ${mA} мА, ${nm} на ${lim} мА отключил${nm==='УЗО'?'о':''} линию за сотые доли секунды.`);
+      }else if(d)bdMsg('error',`Касание фазы в ванной, через тело ${mA} мА: ${nm} на ${lim} мА не сработал${nm==='УЗО'?'о':''}. Такой аппарат обязан отключить при ${lim} мА, а ниже ${lim/2} мА не отключает. Поставь в ванную 10 мА.`);
+      else bdMsg('error',`Человек коснулся фазы ${bath?'в ванной':'в розетке'}: через тело течёт ${mA} мА, а защиты от утечки на этой линии нет.`);
       return true;
     }
     if(kind==='surge'){
       const u=bdUF(),d=bdKind('spd').find(s=>u.same('in:L',s.id+':Lin')&&u.same('in:N',s.id+':Nin')&&u.same(s.id+':PE','in:PE'));
-      if(d){if(d._g)d._g.userData.models.forEach(m=>m.userData.zap&&m.userData.zap());bdMsg('success','🌩 Импульс 6 кВ с воздушной линии: УЗИП за доли микросекунды открылся и увёл его в PE. До приборов дошло не больше 1,5 кВ, электроника цела.');}
-      else bdMsg('error',`🌩 Импульс 6 кВ с воздушной линии: ${bdKind('spd').length?'УЗИП подключён неверно и не работает':'УЗИП нет'}. Удар прошёл в квартиру, сгорели платы стиральной машины и роутера. Автомат и УЗО от импульса не спасают.`);
+      if(d){if(d._g)d._g.userData.models.forEach(m=>m.userData.zap&&m.userData.zap());bdMsg('success','Импульс 6 кВ с воздушной линии: УЗИП за доли микросекунды открылся и увёл его в PE. До приборов дошло не больше 1,5 кВ, электроника цела.');}
+      else bdMsg('error',`Импульс 6 кВ с воздушной линии: ${bdKind('spd').length?'УЗИП подключён неверно и не работает':'УЗИП нет'}. Удар прошёл в квартиру, сгорели платы стиральной машины и роутера. Автомат и УЗО от импульса не спасают.`);
       return true;
     }
     if(kind==='neutral'){
       if(bd.U>265){
         const back=bdKind('uzm').some(d=>d.uTrip);bdMains(230);bdPowerCompute();
-        bdMsg('info',back?'🔧 Ноль в доме починили, на вводе снова 230 В. Реле выждало паузу и само включило квартиру.':'🔧 Ноль в доме починили, на вводе снова 230 В.');return true;
+        bdMsg('info',back?'Ноль в доме починили, на вводе снова 230 В. Реле выждало паузу и само включило квартиру.':'Ноль в доме починили, на вводе снова 230 В.');return true;
       }
       if(!Object.values(bd.energized).some(Boolean)){toast('Квартира сейчас обесточена');return true;}
       bd.U=380;bdPowerCompute();
       const live=BD_GROUPS.filter(g=>bd.energized[g.id]).map(g=>g.name);
-      if(!live.length)bdMsg('success','✂️ В доме оборвался ноль, на вводе 380 В: реле напряжения отключило квартиру за доли секунды. Приборы целы. Почини ноль, и реле включится само.');
-      else bdMsg('error',`✂️ В доме оборвался ноль, на вводе 380 В, и оно дошло до линий: ${live.join(', ')}. ${bdKind('uzm').length?'Эти линии идут мимо реле напряжения.':'Реле напряжения нет.'} Приборы сгорят, а автомат этого не увидит: ток не превышен.`);
+      if(!live.length)bdMsg('success','В доме оборвался ноль, на вводе 380 В: реле напряжения отключило квартиру за доли секунды. Приборы целы. Почини ноль, и реле включится само.');
+      else bdMsg('error',`В доме оборвался ноль, на вводе 380 В, и оно дошло до линий: ${live.join(', ')}. ${bdKind('uzm').length?'Эти линии идут мимо реле напряжения.':'Реле напряжения нет.'} Приборы сгорят, а автомат этого не увидит: ток не превышен.`);
       return true;
     }
     return false;
@@ -214,12 +214,12 @@ BD_MODES.modern={
     if(bd.devices.length||bd.wires.length)bdPush();
     bdModernBuild();
     bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;bdRubberOff();bdRebuild();bdChanged();bdRender();
-    toast('Показана правильная сборка — разберись, почему именно так. Вернуть твою сборку: '+bdUndoKey());
+    toast('Показана правильная сборка. Разберись, почему именно так. '+bdUndoKey()+' вернёт твою');
   }
 };
 /* ---------- tasks and quiz ---------- */
 LABS.find(l=>l.id==='board').mode='base';
-LABS.push({id:'board2',icon:'🏠',t:'Задание 24. Собери современный щиток',d:'Во вкладке «Щиток», версия «Современный»: добавь УЗИП, реле напряжения и два дифавтомата — для ванной и стиральной машины. Нажми там «Проверить щиток» — задание засчитается.',open:'board',mode:'modern',
+LABS.push({id:'board2',icon:'',t:'Задание 24. Собери современный щиток',d:'Во вкладке «Щиток», версия «Современный»: добавь УЗИП, реле напряжения и два дифавтомата — для ванной и стиральной машины. Нажми там «Проверить щиток» — задание засчитается.',open:'board',mode:'modern',
  check:x=>!!labDone.board2});
 QB.push(
 {t:'prot',q:'От чего защищает реле напряжения в квартирном щитке?',a:['От обрыва нуля и скачков до 380 В','От короткого замыкания','От утечки тока через человека','От перегрузки кабеля'],c:0,e:'Автомат смотрит на ток, УЗО — на утечку. Опасное напряжение видит только реле напряжения.'},

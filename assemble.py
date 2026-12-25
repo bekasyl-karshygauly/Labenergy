@@ -7,6 +7,7 @@ Qwen_html_20260915_wj1y57rwg.html next to this script.
 import os
 
 from parts_css import CSS_CONTENT
+from parts_game_css import GAME_CSS, FONTS_HEAD
 from parts_html import HTML_BODY
 from parts_defs import DEFS_JS
 from parts_defs2 import DEFS2_JS
@@ -22,6 +23,9 @@ from parts_3d_engine import ENGINE_JS
 from parts_ui import UI_JS
 from parts_ui2 import UI2_JS
 from parts_layout import LAYOUT_JS
+from parts_pics import PICS_JS
+from parts_game import GAME_JS
+from parts_quest import QUEST_JS
 from parts_quiz import QUIZ_JS
 from parts_calc import CALC_JS
 from parts_board import BOARD_JS
@@ -44,7 +48,8 @@ def main():
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Labenergy — 3D лаборатория и тренажёр электрика</title>
 <meta name="description" content="Labenergy — интерактивный 3D-тренажёр электрика: конструктор схем с симуляцией, 3D-анатомия аппаратов, опыты в цепи, задания «найди ошибку», расчёт кабеля и тест.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230ea5e9'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='22' fill='%233aa6a0' stroke='%23142a30' stroke-width='8'/%3E%3Cpath d='M50 15a23 23 0 0 0-13 42v10h26V57a23 23 0 0 0-13-42z' fill='%23ffc52e' stroke='%23142a30' stroke-width='7' stroke-linejoin='round'/%3E%3Cpath d='M38 68h24v15H38z' fill='%23fff' stroke='%23142a30' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
+{FONTS_HEAD}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="window.renderMath&&renderMath()"></script>
@@ -54,6 +59,7 @@ def main():
 {HEAD_OFFLINE}
 <style>
 {CSS_CONTENT}
+{GAME_CSS}
 </style>
 </head>
 <body>
@@ -101,6 +107,12 @@ def main():
 {BOARD3_JS}
 
 {BOARD4_JS}
+
+{PICS_JS}
+
+{GAME_JS}
+
+{QUEST_JS}
 
 {LAYOUT_JS}
 

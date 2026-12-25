@@ -124,7 +124,7 @@ function bd3Compute(){
     const cut=qf&&bdUF(new Set([qf.id])),still=!qf||[0,1,2].some(i=>cut.same('in:'+B3P[i],'in:'+B3P[(i+1)%3])||cut.same('in:'+B3P[i],'in:N')||cut.same('in:'+B3P[i],'in:PE'));
     const what=ph?'Две фазы соединены между собой, это КЗ на 400 В':'Фаза замкнута на ноль или PE';
     if(qf){qf.tripped=true;bdSpark(qf);}
-    bdMsg('error',still?`🔥 ${what}. Вводной автомат ${qf?'в эту цепь не входит':'не стоит'}: провода ввода раскалились, пожар!`:`⚡ ${what}: вводной автомат мгновенно отключил дом.`);
+    bdMsg('error',still?`${what}. Вводной автомат ${qf?'в эту цепь не входит':'не стоит'}: провода ввода раскалились, пожар!`:`${what}: вводной автомат мгновенно отключил дом.`);
     if(still){bdApplyStates();return;}
     all=bdUF();
   }
@@ -137,7 +137,7 @@ function bd3Compute(){
       const N=`g:${g.id}:N`;return (via&&o.same('in:N',N))||(by&&all.same('in:N',N)&&!o.same('in:N',N));
     });
     const used=BD_GROUPS.some(g=>bd3Ls(g).some(t=>bd3Fed(all,t).length&&!bd3Fed(o,t).length));
-    if(used&&(bad||nPe)){rcd.tripped=true;bdSpark(rcd);bdMsg('error',`🛡 УЗО отключилось сразу: ${nPe?'N и PE соединены в щитке, часть рабочего тока уходит в PE':`часть тока линии «${bad.name}» идёт мимо УЗО`}. Сумма токов трёх фаз и нуля через кольцо УЗО должна быть нулевой.`);}
+    if(used&&(bad||nPe)){rcd.tripped=true;bdSpark(rcd);bdMsg('error',`УЗО отключилось сразу: ${nPe?'N и PE соединены в щитке, часть рабочего тока уходит в PE':`часть тока линии «${bad.name}» идёт мимо УЗО`}. Сумма токов трёх фаз и нуля через кольцо УЗО должна быть нулевой.`);}
   }
   let c=bd3Conn(),U=bd3Volt(c);
   if(uzm&&uzm.on!==false){
@@ -171,7 +171,7 @@ function bd3Check(add,all,T){
   if(qf){
     const bad=B3K.filter(k=>!all.same('in:'+k,T(qf,k+'in')));
     add(!bad.length,'Ввод → вводной автомат: L1, L2, L3, N по местам',`Жилы ввода приходят на верхние клеммы, каждая на свою. Одинаковый порядок фаз держат во всём щитке. Проверь ${bad.join(', ')}.`,bad.flatMap(k=>['in:'+k,T(qf,k+'in')]));
-    add(BD_DEV[qf.type].In===25,'Номинал ввода подходит к выделенным 15 кВт','15 кВт на три фазы — это около 22 А в каждой. Ставят C25. С C40 дом сможет взять больше, чем разрешила сеть.',[qf.id]);
+    add(BD_DEV[qf.type].In===25,'Номинал ввода подходит к выделенным 15 кВт','15 кВт на три фазы дают около 22 А в каждой. Ставят C25. С C40 дом сможет взять больше, чем разрешила сеть.',[qf.id]);
     if(mt){const o=bdUF(new Set([qf.id]));add(!K(mt,'in').some(t=>bd3Fed(o,t).length),'Вводной автомат стоит до счётчика','Счётчик подключён мимо вводного автомата.',[qf.id,mt.id]);}
   }
   link(qf,mt,'Вводной автомат → счётчик (4 провода)','Выходы вводного автомата идут на входы счётчика: L1 → L1, L2 → L2, L3 → L3, N → N.');
@@ -196,7 +196,7 @@ function bd3Check(add,all,T){
       const d=P[0].d,In=BD_DEV[d.type].In;
       add(g.ok.includes(In),n+'автомат подходит к кабелю '+g.cable,In>g.max?`C${In} больше допустимого для кабеля ${g.cable} (не больше C${g.max}): кабель перегреется раньше, чем автомат отключит.`:`C${In} мал для нагрузки «${g.load}».`,[d.id,...L]);
       const o=bdUF(new Set([d.id]));
-      add(!P.some(p=>bd3Fed(o,T(d,p.o)).length&&!bd3Fed(o,T(d,p.i)).length),n+'питание на автомат сверху','Питающие провода подключают к верхним клеммам автомата, к нагрузке — нижние.',P.flatMap(p=>[T(d,p.i),T(d,p.o)]));
+      add(!P.some(p=>bd3Fed(o,T(d,p.o)).length&&!bd3Fed(o,T(d,p.i)).length),n+'питание на автомат сверху','Питающие провода подключают к верхним клеммам автомата, а линию к нижним.',P.flatMap(p=>[T(d,p.i),T(d,p.o)]));
       if(g.ph3){
         const f=L.map(t=>bd3Fed(all,t)[0]),got=f.every(i=>i!==undefined),dif=got&&new Set(f).size===3;
         add(dif,n+'три разные фазы',got?'Две клеммы сидят на одной фазе: между ними 0 В, а не 400 В.':`До линии доходят не все фазы, нет ${f.filter(i=>i===undefined).length}.`,L);
@@ -209,7 +209,7 @@ function bd3Check(add,all,T){
   const S=BD_GROUPS.filter(g=>!g.ph3),f=S.map(g=>bd3Fed(all,bd3Ls(g)[0]));
   if(f.every(x=>x.length===1)){
     const kw=[0,0,0];S.forEach((g,i)=>kw[f[i][0]]+=g.P/1000);
-    add(Math.max(...kw)-Math.min(...kw)<=1.01,'Нагрузка разложена по фазам',`Однофазные линии: ${kw.map((v,i)=>`L${i+1} — ${bd3Num(v)} кВт`).join(', ')}. Разница должна быть не больше 1 кВт, иначе одна фаза перегружена, а две пустуют. Перенеси автомат на другую фазу.`,S.map(g=>`g:${g.id}:L`));
+    add(Math.max(...kw)-Math.min(...kw)<=1.01,'Нагрузка разложена по фазам',`Однофазные линии: ${kw.map((v,i)=>`L${i+1}: ${bd3Num(v)} кВт`).join(', ')}. Разница должна быть не больше 1 кВт, иначе одна фаза перегружена, а две пустуют. Перенеси автомат на другую фазу.`,S.map(g=>`g:${g.id}:L`));
   }
 }
 /* ---------- phase meter in the panel ---------- */
@@ -217,11 +217,11 @@ function bd3Bars(){
   const on=bd.powered,{kw,none}=bd3Loads(on),qf=bdKind('qf4')[0],In=qf?BD_DEV[qf.type].In:25,U=bd.U3||[0,0,0];
   return `<div class="b3-bars">${kw.map((v,i)=>{const A=v/0.23,bad=on&&(U[i]>265||U[i]<170);return `<div class="b3-ph"><b class="p${i+1}">L${i+1}</b><span class="b3-bar ${A>In?'over':''}"><i style="width:${Math.min(100,A/In*100).toFixed(0)}%"></i></span><span class="b3-v">${bd3Num(v)} кВт · ${Math.round(A)} А</span>${on?`<em class="${bad?'bad':''}">${Math.round(U[i])} В</em>`:''}</div>`;}).join('')}</div>`
     +(on?`<div class="bd-sub">Что сейчас работает</div><div class="bd-chips b3-use">${BD_GROUPS.map(g=>`<button class="bd-chip ${bd3Uses(g.id)?'used':''}" aria-pressed="${bd3Uses(g.id)}" onclick="bd3Toggle('${g.id}')">${g.name}${bd3Uses(g.id)?'<i>✓</i>':''}</button>`).join('')}</div>`
-      :`<p class="bd-note">Полоса — ток фазы, если включить всё. Полная полоса — ${In}\u00a0А, номинал ввода.${none.length?' Ещё без фазы: '+none.join(', ')+'.':''}</p>`);
+      :`<p class="bd-note">Полоса показывает ток фазы, если включить всё. Полная полоса: ${In}\u00a0А, номинал ввода.${none.length?' Ещё без фазы: '+none.join(', ')+'.':''}</p>`);
 }
 function bd3Toggle(id){bd3Use[id]=!bd3Uses(id);bdPowerCompute();bdRender();}
 function bd3CableTog(){bd3Cable=!bd3Cable;bdRender();}
-const bd3Us=()=>bd.U3.map((v,i)=>`L${i+1} — ${Math.round(v)} В`).join(', ');
+const bd3Us=()=>bd.U3.map((v,i)=>`L${i+1}: ${Math.round(v)} В`).join(', ');
 /* ---------- tests ---------- */
 function bd3Test(kind){
   const rcd=bdKind('rcd')[0],qf=bdKind('qf4')[0],uz=bdKind('uzm')[0],g=id=>BD_GROUPS.find(x=>x.id===id);
@@ -230,31 +230,31 @@ function bd3Test(kind){
     if(!bd.energized.sock){toast('Розетки сейчас обесточены');return;}
     const via=rcd&&rcd.on!==false&&!rcd.tripped&&!bd3Fed(bdUF(new Set([rcd.id])),'g:sock:L').length,mA=via?BD_DEV[rcd.type].mA:0;
     bd.leakFx=true;setTimeout(()=>{bd.leakFx=false;bdApplyStates();},1500);
-    if(via&&mA<=30){rcd.tripped=true;bdSpark(rcd);bdMsg('success','🛡 Человек коснулся фазы в розетке: утечка 200 мА, УЗО отключило за сотые доли секунды. Одно УЗО на весь дом, поэтому погасло всё сразу.');}
-    else bdMsg('error',via?'☠️ Человек коснулся фазы в розетке: через тело течёт 200 мА. УЗО на 300 мА не обязано отключать такой ток. Для защиты людей нужно 30 мА.':'☠️ Человек коснулся фазы в розетке: через тело течёт 200 мА, а УЗО на этой линии нет.');
+    if(via&&mA<=30){rcd.tripped=true;bdSpark(rcd);bdMsg('success','Человек коснулся фазы в розетке: утечка 200 мА, УЗО отключило за сотые доли секунды. Одно УЗО на весь дом, поэтому погасло всё сразу.');}
+    else bdMsg('error',via?'Человек коснулся фазы в розетке: через тело течёт 200 мА. УЗО на 300 мА не обязано отключать такой ток. Для защиты людей нужно 30 мА.':'Человек коснулся фазы в розетке: через тело течёт 200 мА, а УЗО на этой линии нет.');
   }
   if(kind==='kz'){
     if(!bd.energized.stove){toast('Плита сейчас обесточена');return;}
     const p=bd3Poles(g('stove'))[0];
-    if(p){p.d.tripped=true;bdSpark(p.d);bdMsg('success',`⚡ КЗ между фазами в кабеле плиты: автомат ${BD_DEV[p.d.type].short} отключил только эту линию, все три фазы сразу. Остальной дом работает.`);}
-    else if(qf){qf.tripped=true;bdSpark(qf);bdMsg('warn','⚡ КЗ в кабеле плиты: своего автомата нет, отключился вводной, весь дом без света.');}
+    if(p){p.d.tripped=true;bdSpark(p.d);bdMsg('success',`КЗ между фазами в кабеле плиты: автомат ${BD_DEV[p.d.type].short} отключил только эту линию, все три фазы сразу. Остальной дом работает.`);}
+    else if(qf){qf.tripped=true;bdSpark(qf);bdMsg('warn','КЗ в кабеле плиты: своего автомата нет, отключился вводной, весь дом без света.');}
   }
   if(kind==='all'){
     if(!alive()){toast('Дом сейчас обесточен');return;}
     bd3Use={};bdPowerCompute();
-    const kw=bd3Loads(true).kw,A=kw.map(v=>v/0.23),m=Math.max(...A),i=A.indexOf(m),In=qf?BD_DEV[qf.type].In:0,s=A.map((v,k)=>`L${k+1} — ${Math.round(v)} А`).join(', ');
-    if(In&&m>1.45*In){qf.tripped=true;bdSpark(qf);bdMsg('error',`🔌 Включили всё сразу: ${s}. На фазе L${i+1} намного больше ${In} А, вводной автомат отключил весь дом. Разложи однофазные линии по фазам ровнее.`);}
-    else if(m>(In||25))bdMsg('warn',`🔌 Включили всё сразу: ${s}. Фаза L${i+1} перегружена: ${In===25||!In?'автомат на 25 А нагреется и отключит дом через несколько минут':'C'+In+' держит, но дом берёт больше выделенных 15 кВт'}. Разложи однофазные линии ровнее.`);
-    else bdMsg('success',`🔌 Включили всё сразу: ${s}. Фазы нагружены ровно, автомат ${In?'C'+In+' ':''}держит.`);
+    const kw=bd3Loads(true).kw,A=kw.map(v=>v/0.23),m=Math.max(...A),i=A.indexOf(m),In=qf?BD_DEV[qf.type].In:0,s=A.map((v,k)=>`L${k+1}: ${Math.round(v)} А`).join(', ');
+    if(In&&m>1.45*In){qf.tripped=true;bdSpark(qf);bdMsg('error',`Включили всё сразу: ${s}. На фазе L${i+1} намного больше ${In} А, вводной автомат отключил весь дом. Разложи однофазные линии по фазам ровнее.`);}
+    else if(m>(In||25))bdMsg('warn',`Включили всё сразу: ${s}. Фаза L${i+1} перегружена: ${In===25||!In?'автомат на 25 А нагреется и отключит дом через несколько минут':'C'+In+' держит, но дом берёт больше выделенных 15 кВт'}. Разложи однофазные линии ровнее.`);
+    else bdMsg('success',`Включили всё сразу: ${s}. Фазы нагружены ровно, автомат ${In?'C'+In+' ':''}держит.`);
   }
   if(kind==='phase'||kind==='neutral'){
     const c=kind==='phase'?1:'N',nm=kind==='phase'?'Фазу L2':'Ноль';
-    if(bd.cut===c){const back=uz&&uz.uTrip;bdMains(230);if(bd.eve){bd.eve=false;bd3Use={};}bdPowerCompute();bdMsg('info',`🔧 ${nm} восстановили, на всех фазах снова 230 В.${back?' Реле выждало паузу и само включило дом.':''}`);return;}
+    if(bd.cut===c){const back=uz&&uz.uTrip;bdMains(230);if(bd.eve){bd.eve=false;bd3Use={};}bdPowerCompute();bdMsg('info',`${nm} восстановили, на всех фазах снова 230 В.${back?' Реле выждало паузу и само включило дом.':''}`);return;}
     bdMains(230);bdPowerCompute();
     if(!alive()){toast('Дом сейчас обесточен');return;}
     let eve=false;if(c==='N'&&BD_GROUPS.every(x=>bd3Uses(x.id))){eve=bd.eve=true;BD_GROUPS.forEach(x=>bd3Use[x.id]=['light','boiler'].includes(x.id));}
     bd.cut=c;bdPowerCompute();
-    const pre=c==='N'?`✂️ На вводе отгорел ноль${eve?', работают только свет и бойлер':''}. Напряжение делится между фазами по нагрузке: ${bd3Us()}. `:'✂️ На вводе пропала фаза L2. ';
+    const pre=c==='N'?`На вводе отгорел ноль${eve?', работают только свет и бойлер':''}. Напряжение делится между фазами по нагрузке: ${bd3Us()}. `:'На вводе пропала фаза L2. ';
     if(!alive()&&!bd.hum)bdMsg('success',pre+(uz&&uz.uTrip?'Реле напряжения отключило весь дом, приборы целы. Восстанови провод, и реле включится само.':'Все линии обесточены.'));
     else if(c==='N'){
       const hot=BD_GROUPS.filter(x=>bd.run[x.id]&&!x.noN&&bd.conn[x.id].ph.some(i=>bd.U3[i]>265)).map(x=>x.name);
@@ -267,7 +267,7 @@ function bd3Test(kind){
   if(kind==='swap'){
     if(!bd.run.motor){toast('Станок сейчас не работает');return;}
     bd.swap=!bd.swap;bdPowerCompute();
-    bdMsg(bd.dir>0?'success':'error',bd.swap?`🔄 После ремонта линии на вводе поменяли местами две фазы. Свет и розетки этого не заметят, а станок крутится ${bd.dir>0?'теперь правильно: у тебя в щитке фазы тоже переставлены':'назад'}. ${bd.dir>0?'':'Чтобы исправить, меняют местами любые две жилы.'}`:`🔧 Порядок фаз на вводе вернули. Станок крутится ${bd.dir>0?'в нужную сторону':'назад'}.`);
+    bdMsg(bd.dir>0?'success':'error',bd.swap?`После ремонта линии на вводе поменяли местами две фазы. Свет и розетки этого не заметят, а станок крутится ${bd.dir>0?'теперь правильно: у тебя в щитке фазы тоже переставлены':'назад'}. ${bd.dir>0?'':'Чтобы исправить, меняют местами любые две жилы.'}`:`Порядок фаз на вводе вернули. Станок крутится ${bd.dir>0?'в нужную сторону':'назад'}.`);
   }
 }
 /* the correct board */
@@ -289,8 +289,8 @@ function bd3Build(){
 BD_MODES.three={
   ph3:true,slots:28,store:'el_board3ph',need:[10,45],lab:'board3',panel:0x6b7a90,pad:0.4,viewY:-1.2,
   title:'Щиток на три фазы',
-  task:'Ввод 400/230 В → автомат 4P → счётчик → реле напряжения → УЗО 4P → плита и станок на трёх фазах, четыре линии по 230 В раздели между фазами',
-  colors:'L1 — коричневый, L2 — чёрный, L3 — серый',
+  task:'По порядку: вводной автомат 4P, счётчик, реле напряжения, УЗО 4P. Плиту и станок подключи к трём фазам, четыре линии на 230 В раздели между фазами.',
+  colors:'L1 коричневый, L2 чёрный, L3 серый',
   inT:['L1','L2','L3','N','PE'],inLabel:'ВВОД 400/230 В\n(L1 L2 L3 N PE)',
   pal:[
     {t:'Ввод и учёт',items:['qf4_25','qf4_40','meter3']},
@@ -319,10 +319,10 @@ BD_MODES.three={
     if(L.length<2)return false;
     bdPush();L.forEach(p=>bd.wires.push({a:p.a,b:p.b}));bdRewire();bdRefreshTerms();bdChanged();toast('Соединены жилы: '+L.map(p=>p.k).join(', '));return true;
   },
-  wirePanel:()=>`<button class="b3-cable ${bd3Cable?'on':''}" aria-pressed="${bd3Cable}" onclick="bd3CableTog()"><i></i><span><b>Все жилы сразу</b>соединяешь L1 с L1, а L2, L3 и N встают сами</span></button>${bd.powered?'':`<div class="bd-sub">Нагрузка по фазам</div>${bd3Bars()}`}`,
+  wirePanel:()=>`<button class="b3-cable ${bd3Cable?'on':''}" aria-pressed="${bd3Cable}" onclick="bd3CableTog()"><i></i><span><b>Все жилы сразу</b>Соединяешь L1 с L1, а L2, L3 и N встают сами</span></button>${bd.powered?'':`<div class="bd-sub">Нагрузка по фазам</div>${bd3Bars()}`}`,
   testsHtml(){
     const b=(k,t,on)=>`<button class="an-pr-act ${on?'on':'danger'}" onclick="bdTest('${k}')">${t}</button>`;
-    return `<div class="bd-tests"><div class="bd-sub">Фазы под напряжением</div>${bd3Bars()}<div class="bd-sub">Испытания</div><div class="bd-row">${b('all','🔌 Включить всё сразу')}${b('neutral',bd.cut==='N'?'🔧 Восстановить ноль':'✂️ Обрыв нуля',bd.cut==='N')}${b('phase',bd.cut===1?'🔧 Восстановить L2':'✂️ Обрыв фазы L2',bd.cut===1)}${b('swap',bd.swap?'🔧 Вернуть порядок фаз':'🔄 Перепутать две фазы',bd.swap)}${b('leak','🧍 Касание фазы в розетке')}${b('kz','⚡ КЗ в кабеле плиты')}<button class="an-pr-act" onclick="bdResetTrips()">Взвести всё</button></div></div>`;
+    return `<div class="bd-tests"><div class="bd-sub">Фазы под напряжением</div>${bd3Bars()}<div class="bd-sub">Испытания</div><div class="bd-row">${b('all','Включить всё сразу')}${b('neutral',bd.cut==='N'?'Восстановить ноль':'Обрыв нуля',bd.cut==='N')}${b('phase',bd.cut===1?'Восстановить L2':'Обрыв фазы L2',bd.cut===1)}${b('swap',bd.swap?'Вернуть порядок фаз':'Перепутать две фазы',bd.swap)}${b('leak','Касание фазы в розетке')}${b('kz','КЗ в кабеле плиты')}<button class="an-pr-act" onclick="bdResetTrips()">Взвести всё</button></div></div>`;
   },
   buildLoads(g,L){
     const M=ensureM3D(),put=id=>{const o=new THREE.Group();o.position.set(BD_GROUPS.find(x=>x.id===id).x,-12.4,-1.6);g.add(o);return o;};
@@ -348,17 +348,17 @@ BD_MODES.three={
     if(bd.devices.length||bd.wires.length)bdPush();
     bd3Build();
     bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;bdRubberOff();bdRebuild();bdChanged();bdRender();
-    toast('Показана правильная сборка — разберись, почему именно так. Вернуть твою сборку: '+bdUndoKey());
+    toast('Показана правильная сборка. Разберись, почему именно так. '+bdUndoKey()+' вернёт твою');
   }
 };
 /* the version opened last time; the modern one on the first visit */
 {let m=null;try{m=localStorage.getItem('el_board_mode');}catch(e){}bdUseMode(BD_MODES[m]?m:'modern');}
 
 /* ---------- task and quiz ---------- */
-LABS.push({id:'board3',icon:'🔺',t:'Задание 26. Собери трёхфазный щиток',d:'Во вкладке «Щиток», версия «Три фазы»: собери щиток дома на 15 кВт. Плиту и станок подключи к трём фазам, свет, розетки, кухню и бойлер раздели между L1, L2 и L3. Нажми там «Проверить щиток» — задание засчитается.',open:'board',mode:'three',
+LABS.push({id:'board3',icon:'',t:'Задание 26. Собери трёхфазный щиток',d:'Во вкладке «Щиток», версия «Три фазы»: собери щиток дома на 15 кВт. Плиту и станок подключи к трём фазам, свет, розетки, кухню и бойлер раздели между L1, L2 и L3. Нажми там «Проверить щиток», и задание засчитается.',open:'board',mode:'three',
  check:()=>!!labDone.board3});
 QB.push(
-{t:'prot',q:'Дому выделили 15 кВт на трёх фазах. Какой вводной автомат ставят?',a:['4P C25','4P C63','2P C63','1P C25'],c:0,e:'15 кВт, разделённые на три фазы по 230 В, дают около 22 А в каждой. Ближайший номинал — 25 А.'},
+{t:'prot',q:'Дому выделили 15 кВт на трёх фазах. Какой вводной автомат ставят?',a:['4P C25','4P C63','2P C63','1P C25'],c:0,e:'15 кВт, разделённые на три фазы по 230 В, дают около 22 А в каждой. Ближайший номинал: 25 А.'},
 {t:'prot',q:'В трёхфазном доме отгорел ноль. На какой фазе напряжение вырастет?',a:['На той, где нагрузка меньше','На той, где нагрузка больше','На всех одинаково','Ни на одной, станет 0 В'],c:0,e:'Без нуля приборы разных фаз оказываются включены последовательно на 400 В. Больше вольт достаётся слабо нагруженной фазе.'},
 {t:'prot',q:'После ремонта линии станок стал крутиться назад, а свет работает как раньше. Почему?',a:['Поменяли местами две фазы','Пропал ноль','Пропала одна фаза','Упало напряжение'],c:0,e:'Направление вращения зависит от порядка фаз. Однофазным приборам порядок не важен.'}
 );

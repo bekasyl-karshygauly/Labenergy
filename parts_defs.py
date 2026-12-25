@@ -7,20 +7,20 @@ conforming to electrical CAD standards, with connection dots and polarity badges
 DEFS_JS = r"""
 /* ================= COMPONENT DEFS ================= */
 const CATS={
-  power:'🔋 Источники',
-  load:'💡 Нагрузки',
-  control:'🎛 Коммутация и защита',
-  measure:'📊 Измерения',
-  radio:'📻 Радиоэлементы'
+  power:'Источники',
+  load:'Нагрузки',
+  control:'Коммутация и защита',
+  measure:'Измерения',
+  radio:'Радиоэлементы'
 };
 const T0={x:0,y:32},T1={x:110,y:32};
 
 const DEFS={
 battery:{
-  name:'Источник питания',code:'GB',cat:'power',w:110,h:64,terms:[T0,T1],
+  name:'Батарея',code:'GB',cat:'power',w:110,h:64,terms:[T0,T1],
   termsDesc:['− АНОД (отдача e⁻)','+ КАТОД (приём e⁻)'],
   props:{V:12},fields:[['V','Напряжение, В',1,48]],
-  info:'Источник постоянного тока (GB). При разряде: отрицательный полюс — Анод (отдаёт электроны), положительный — Катод (принимает электроны). Ток течёт от «+» к «−».',
+  info:'Источник постоянного тока. Во внешней цепи ток течёт от «+» к «−». При разряде отрицательный полюс отдаёт электроны, это анод, а положительный их принимает, это катод.',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="44" y2="32" stroke-width="3"/>
@@ -29,17 +29,17 @@ battery:{
   <line x1="44" y1="18" x2="44" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
   <!-- Long thin positive plate (Cathode) -->
   <line x1="66" y1="10" x2="66" y2="54" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
-  <text x="24" y="18" fill="#38bdf8" font-size="11" font-weight="800">− АНОД</text>
-  <text x="66" y="18" fill="#ef4444" font-size="11" font-weight="800">+ КАТОД</text>
+  <text x="39" y="17" text-anchor="end" fill="#38bdf8" font-size="8.5" font-weight="700">− АНОД</text>
+  <text x="70" y="17" fill="#ef4444" font-size="8.5" font-weight="700">+ КАТОД</text>
   <rect x="36" y="49" width="38" height="13" rx="4" fill="#0b1220"/>
   <text class="prop-text" x="55" y="59.5" text-anchor="middle" font-size="11" font-weight="700">${c.props.V} В</text>`;}
 },
 
 acsource:{
-  name:'Генератор ~',code:'G',cat:'power',w:110,h:64,terms:[T0,T1],
+  name:'Генератор',code:'G',cat:'power',w:110,h:64,terms:[T0,T1],
   termsDesc:['N (Нейтраль, 0 В)','L (Фаза, ~)'],
   props:{E:12,f:50},fields:[['E','Амплитуда, В',1,100],['f','Частота, Гц',1,1000]],
-  info:'Источник переменного тока (G). Синусоидальное напряжение. Действующее значение U = E/√2.',
+  info:'Источник переменного тока. Напряжение меняется по синусоиде, действующее значение U = [E|√2].',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="33" y2="32" stroke-width="3"/>
@@ -48,14 +48,14 @@ acsource:{
   <path d="M41 32 q7 -15 14 0 q7 15 14 0" stroke="#a5b4fc" stroke-width="2.6" fill="none" stroke-linecap="round"/>
   <text x="14" y="17" fill="#94a3b8" font-size="10.5" font-weight="700">N (Ноль)</text>
   <text x="68" y="17" fill="#fbbf24" font-size="10.5" font-weight="700">L (Фаза)</text>
-  <text class="prop-text" x="55" y="61" text-anchor="middle" font-size="10.5">${c.props.E}В · ${c.props.f}Гц</text>`;}
+  <text class="prop-text" x="55" y="62" text-anchor="middle" font-size="10.5">${c.props.E} В, ${c.props.f} Гц</text>`;}
 },
 
 ground:{
-  name:'Заземление (PE)',code:'PE',cat:'control',w:110,h:64,terms:[{x:55,y:14}],
+  name:'Земля PE',code:'PE',cat:'control',w:110,h:64,terms:[{x:55,y:14}],
   termsDesc:['PE (Защитное заземление, 0 В)'],
   props:{Rg:4},fields:[['Rg','Сопротивление заземлителя, Ом',0.5,30]],
-  info:'Защитное заземление (PE). Отводит токи утечки и короткого замыкания в грунт (0 В). Вызывает быстрое отключение автомата защиты (QF) при аварии на корпус.',
+  info:'Отводит токи утечки и короткого замыкания в грунт, где 0 В. При пробое на корпус автомат быстро отключает линию.',
   draw(c,s){
     const live=s.peFault&&s.peFault.has(c.id);
     return `
@@ -71,10 +71,10 @@ ground:{
 },
 
 pe_bus:{
-  name:'Шина заземления (ГЗШ)',code:'PE_BUS',cat:'control',w:132,h:64,terms:[{x:22,y:18},{x:66,y:18},{x:110,y:18}],
+  name:'Шина заземления',code:'ГЗШ',cat:'control',w:132,h:64,terms:[{x:22,y:18},{x:66,y:18},{x:110,y:18}],
   termsDesc:['PE 1','PE 2','PE 3'],
   props:{},fields:[],
-  info:'Главная заземляющая шина (ГЗШ / PE Bus). Объединяет защитные проводники оборудования, контур заземления и металлические корпуса.',
+  info:'Собирает в одной точке защитные проводники, контур заземления и металлические корпуса.',
   draw(c,s){return `
   <rect x="2" y="6" width="128" height="52" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <rect x="12" y="24" width="108" height="18" rx="4" fill="#b45309" stroke="#fbbf24" stroke-width="2"/>
@@ -92,7 +92,7 @@ lamp:{
   name:'Лампа',code:'HL',cat:'load',w:110,h:64,terms:[T0,T1],
   termsDesc:['Клемма 1','Клемма 2'],
   props:{R:24},fields:[['R','Сопротивление, Ом',1,2000]],
-  info:'Лампа накаливания (HL). Вольфрамовая нить разогревается током до 2500°C и светится.',
+  info:'Вольфрамовая нить разогревается током до 2500 °C и светится.',
   draw(c,s){
     const lit=s.lit&&s.lit.has(c.id),b=(s.bright&&s.bright[c.id])||0;
     return `
@@ -103,7 +103,7 @@ lamp:{
     <circle cx="55" cy="32" r="20" class="stroke-main" stroke-width="2.5" fill="${lit?'#fbbf24':'rgba(148,163,184,.08)'}"/>
     <line x1="41" y1="18" x2="69" y2="46" stroke="${lit?'#78350f':'#e2e8f0'}" stroke-width="2.5" stroke-linecap="round"/>
     <line x1="69" y1="18" x2="41" y2="46" stroke="${lit?'#78350f':'#e2e8f0'}" stroke-width="2.5" stroke-linecap="round"/>
-    <text class="prop-text" x="55" y="60" text-anchor="middle">${c.props.R} Ом</text>`;
+    <text class="prop-text" x="55" y="62" text-anchor="middle">${c.props.R} Ом</text>`;
   }
 },
 
@@ -111,7 +111,7 @@ motor:{
   name:'Двигатель',code:'M',cat:'load',w:110,h:64,terms:[T0,T1],
   termsDesc:['Обмотка A1','Обмотка A2'],
   props:{R:8},fields:[['R','Сопротивление обмоток, Ом',1,2000]],
-  info:'Электродвигатель (M). Вращается под действием силы Лоренца. Корпус заземляется через провод PE!',
+  info:'Вал вращает сила, с которой магнитное поле действует на ток в обмотке. Корпус заземляют проводом PE.',
   draw(c,s){
     const run=s.motors&&s.motors.has(c.id);
     return `
@@ -125,7 +125,7 @@ motor:{
       <line x1="37" y1="32" x2="73" y2="32" stroke="${run?'#22d3ee':'#e2e8f0'}" stroke-width="2.6"/>
     </g>
     <circle cx="55" cy="32" r="4.5" fill="${run?'#22d3ee':'#e2e8f0'}"/>
-    <text x="55" y="61" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">M (~)</text>`;
+    <text x="55" y="62.5" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">M (~)</text>`;
   }
 },
 
@@ -133,7 +133,7 @@ resistor:{
   name:'Резистор',code:'R',cat:'load',w:110,h:64,terms:[T0,T1],
   termsDesc:['Вывод 1','Вывод 2 (без полярности)'],
   props:{R:100},fields:[['R','Сопротивление, Ом',0.1,100000]],
-  info:'Резистор (R). Ограничивает силу тока. Внутри керамический стержень с нарезной проводящей спиралью.',
+  info:'Ограничивает силу тока. Внутри керамический стержень с проводящей спиралью.',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="32" y2="32" stroke-width="3"/>
@@ -148,9 +148,9 @@ resistor:{
 },
 
 switch:{
-  name:'Выключатель',code:'SA',cat:'control',w:110,h:64,terms:[T0,T1],
+  name:'Рубильник',code:'SA',cat:'control',w:110,h:64,terms:[T0,T1],
   termsDesc:['Вход','Выход'],
-  info:'Выключатель (SA). Двойной клик — переключить состояние.',
+  info:'Медный нож входит в губки и замыкает цепь. Двойной клик переключает рубильник.',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="30" y2="32" stroke-width="3"/>
@@ -162,9 +162,9 @@ switch:{
 },
 
 button:{
-  name:'Кнопка',code:'SB',cat:'control',w:110,h:64,terms:[T0,T1],
+  name:'Кнопка ПУСК',code:'SB',cat:'control',w:110,h:64,terms:[T0,T1],
   termsDesc:['Контакт 1','Контакт 2'],
-  info:'Кнопка (SB). Двойной клик — нажать/отпустить.',
+  info:'Замыкает цепь, пока её держат. Клик при включённом питании нажимает её на мгновение, двойной клик без питания оставляет нажатой.',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="30" y2="32" stroke-width="3"/>
@@ -177,9 +177,9 @@ button:{
 },
 
 breaker:{
-  name:'Автомат (QF)',code:'QF',cat:'control',w:110,h:64,terms:[T0,T1],
+  name:'Автомат',code:'QF',cat:'control',w:110,h:64,terms:[T0,T1],
   termsDesc:['Питание (Вход)','Нагрузка (Выход)'],
-  info:'Автоматический выключатель (QF). Содержит соленоид мгновенной отсечки КЗ и биметаллическую пластину перегрузки. Двойной клик — взвести.',
+  info:'Сам отключает линию при перегрузке и КЗ. Двойной клик взводит рычаг.',
   draw(c,s){
     const ok=c.on&&!c.tripped,col=c.tripped?'#ef4444':(ok?'#22c55e':'#94a3b8');
     return `
@@ -197,7 +197,7 @@ breaker:{
 fuse:{
   name:'Предохранитель',code:'FU',cat:'control',w:110,h:64,terms:[T0,T1],
   termsDesc:['Контакт 1','Контакт 2'],
-  info:'Плавкий предохранитель (FU). Калиброванная серебряная нить сгорает при КЗ. Двойной клик — замена.',
+  info:'При КЗ серебряная нить внутри сгорает и разрывает цепь. Двойной клик ставит новую.',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="35" y2="32" stroke-width="3"/>
@@ -209,7 +209,7 @@ fuse:{
 relay:{
   name:'Реле',code:'K',cat:'control',w:132,h:92,terms:[{x:0,y:24},{x:0,y:66},{x:132,y:24},{x:132,y:66}],
   termsDesc:['Катушка A1','Катушка A2','Контакт NO 1','Контакт NO 2'],
-  info:'Реле (K). Катушка слева (A1–A2), подвижные силовые контакты справа. Гальваническая развязка цепей.',
+  info:'Ток в катушке слева (85 и 86) притягивает контакт справа (30 и 87). Так слабый ток включает сильный, а цепи между собой не связаны.',
   draw(c,s){
     const on=s.relays&&s.relays[c.id];
     return `
@@ -230,9 +230,9 @@ relay:{
 },
 
 contactor:{
-  name:'Пускатель (контактор)',code:'KM',cat:'control',w:132,h:92,terms:[{x:0,y:24},{x:0,y:66},{x:132,y:24},{x:132,y:66}],
+  name:'Пускатель',code:'KM',cat:'control',w:132,h:92,terms:[{x:0,y:24},{x:0,y:66},{x:132,y:24},{x:132,y:66}],
   termsDesc:['Катушка A1','Катушка A2','Силовой контакт 1','Силовой контакт 2'],
-  info:'Магнитный пускатель (KM). Рассчитан на мощные токи электродвигателей.',
+  info:'Включает мощный двигатель слабым током катушки.',
   draw(c,s){
     const on=s.relays&&s.relays[c.id];
     return `
@@ -254,7 +254,7 @@ contactor:{
 ammeter:{
   name:'Амперметр',code:'A',cat:'measure',w:110,h:64,terms:[T0,T1],
   termsDesc:['Вход (+)','Выход (−)'],
-  info:'Амперметр (A). Измеряет ток цепи. Включается строго ПОСЛЕДОВАТЕЛЬНО в разрыв провода.',
+  info:'Измеряет ток. Включают его последовательно, в разрыв провода.',
   draw(c,s){
     const r=s.readA&&s.readA[c.id];
     return `
@@ -272,7 +272,7 @@ ammeter:{
 voltmeter:{
   name:'Вольтметр',code:'V',cat:'measure',w:110,h:64,terms:[T0,T1],
   termsDesc:['Щуп (+)','Щуп (−)'],
-  info:'Вольтметр (V). Измеряет электрическое напряжение. Подключается строго ПАРАЛЛЕЛЬНО.',
+  info:'Измеряет напряжение. Включают его параллельно тому участку, который измеряют.',
   draw(c,s){
     const r=s.readV&&s.readV[c.id];
     return `
@@ -290,7 +290,7 @@ voltmeter:{
 scope:{
   name:'Осциллограф',code:'OS',cat:'measure',w:110,h:64,terms:[T0,T1],
   termsDesc:['Вход (Сигнальный щуп)','Земля («Крокодил» 0 В)'],
-  info:'Осциллограф (OS). Показывает форму волны напряжения во времени. Подогреваемый Катод испускает пучок электронов к люминесцентному экрану!',
+  info:'Рисует, как напряжение меняется во времени. Катод внутри испускает пучок электронов, и на экране светится его след.',
   draw(c,s){
     const sd=s.scopeData&&s.scopeData[c.id];let trace='M30 32 L80 32';
     if(sd&&sd.vals.length>2){
@@ -310,9 +310,9 @@ scope:{
 },
 
 diode:{
-  name:'Диод (Анод / Катод)',code:'VD',cat:'radio',w:110,h:64,terms:[T0,T1],
+  name:'Диод',code:'VD',cat:'radio',w:110,h:64,terms:[T0,T1],
   termsDesc:['Анод (+ / P-область)','Катод (− / N-область, полоса)'],
-  info:'Полупроводниковый диод (VD). Пропускает ток только от АНОДА (+) к КАТОДУ (−). На корпусе со стороны КАТОДА нанесена серебристая кольцевая полоска! Электроны движутся навстречу: от Катода к Аноду.',
+  info:'Пропускает ток только от анода (+) к катоду (−). Катод отмечен светлой полосой на корпусе. Электроны движутся навстречу, от катода к аноду.',
   draw(c,s){
     const on=s.diodesOn&&s.diodesOn.has(c.id);
     return `
@@ -321,16 +321,16 @@ diode:{
     <line class="lead" x1="68" y1="32" x2="110" y2="32" stroke-width="3"/>
     <path d="M42 18 L42 46 L67 32 Z" stroke="#e2e8f0" stroke-width="2.8" fill="${on?'rgba(34,211,238,.4)':'rgba(148,163,184,.1)'}"/>
     <line x1="68" y1="17" x2="68" y2="47" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
-    <text x="24" y="18" fill="#ef4444" font-size="11" font-weight="800">АНОД (+)</text>
-    <text x="68" y="18" fill="#38bdf8" font-size="11" font-weight="800">КАТОД (−)</text>
+    <text x="6" y="14" fill="#ef4444" font-size="8.5" font-weight="700">АНОД (+)</text>
+    <text x="104" y="14" text-anchor="end" fill="#38bdf8" font-size="8.5" font-weight="700">КАТОД (−)</text>
     <text class="prop-text" x="55" y="59" text-anchor="middle" font-size="10.5">${on?'ТОК ИДЁТ ✓':'ЗАПЕРТ'}</text>`;
   }
 },
 
 led:{
-  name:'Светодиод (LED)',code:'VLED',cat:'radio',w:110,h:64,terms:[T0,T1],
+  name:'Светодиод',code:'VLED',cat:'radio',w:110,h:64,terms:[T0,T1],
   termsDesc:['Анод (+, длинная ножка)','Катод (−, короткая ножка со срезом)'],
-  info:'Светодиод (VLED). Светится при прямом токе от АНОДА (+) к КАТОДУ (−). Со стороны катода на корпусе плоский срез.',
+  info:'Светится, когда ток идёт от анода (+) к катоду (−). Со стороны катода на корпусе плоский срез.',
   draw(c,s){
     const on=s.diodesOn&&s.diodesOn.has(c.id);
     return `
@@ -341,8 +341,8 @@ led:{
     <path d="M42 18 L42 46 L67 32 Z" stroke="#e2e8f0" stroke-width="2.8" fill="${on?'#22c55e':'rgba(148,163,184,.1)'}"/>
     <line x1="68" y1="17" x2="68" y2="47" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
     <path d="M62 14 l7 -8 M70 18 l7 -8" stroke="${on?'#22c55e':'#64748b'}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    <text x="24" y="18" fill="#ef4444" font-size="11" font-weight="800">АНОД (+)</text>
-    <text x="70" y="18" fill="#22c55e" font-size="11" font-weight="800">КАТОД (−)</text>`;
+    <text x="6" y="14" fill="#ef4444" font-size="8.5" font-weight="700">АНОД (+)</text>
+    <text x="104" y="57" text-anchor="end" fill="#22c55e" font-size="8.5" font-weight="700">КАТОД (−)</text>`;
   }
 },
 
@@ -350,7 +350,7 @@ capacitor:{
   name:'Конденсатор',code:'C',cat:'radio',w:110,h:64,terms:[T0,T1],
   termsDesc:['Положительная обкладка (+)','Катод (−, светлая полоса)'],
   props:{C:100},fields:[['C','Ёмкость, мкФ',1,100000]],
-  info:'Конденсатор (C). Накапливает электрический заряд. Светлая полоса с минусами отмечает Катод (−).',
+  info:'Накапливает заряд. Светлая полоса с минусами отмечает катод (−).',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="48" y2="32" stroke-width="3"/>
@@ -366,7 +366,7 @@ inductor:{
   name:'Катушка индуктивности',code:'L',cat:'radio',w:110,h:64,terms:[T0,T1],
   termsDesc:['Вывод 1','Вывод 2'],
   props:{L:100},fields:[['L','Индуктивность, мГн',1,10000]],
-  info:'Катушка индуктивности (L). Медные витки накапливают энергию магнитного поля. В переменном токе: XL = 2πfL.',
+  info:'Накапливает энергию в магнитном поле. Сопротивление переменному току X<sub>L</sub> = 2πfL.',
   draw(c,s){return `
   <rect x="2" y="4" width="106" height="56" rx="8" fill="#111a2c" stroke="#1e2a44" stroke-width="1.5"/>
   <line class="lead" x1="0" y1="32" x2="30" y2="32" stroke-width="3"/>

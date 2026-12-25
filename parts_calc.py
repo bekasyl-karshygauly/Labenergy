@@ -25,20 +25,20 @@ function renderCalc(){
   $('calcWrap').innerHTML=`
   <div class="calc-grid">
     <div class="calc-card">
-      <h3>1. Нагрузка</h3>
+      <h3>Нагрузка</h3>
       <div class="calc-presets">${CALC_PRESETS.map((p,i)=>`<button class="calc-chip" onclick="calcPreset(${i})">${p.n}</button>`).join('')}</div>
       <label>Мощность нагрузки, кВт<input type="number" step="0.1" min="0.05" max="200" value="${s.P}" oninput="calcSet('P',this.value)"></label>
-      <label>Сеть
-        <div class="calc-seg"><button class="${s.ph===1?'sel':''}" onclick="calcSet('ph',1)">1 фаза · 230 В</button><button class="${s.ph===3?'sel':''}" onclick="calcSet('ph',3)">3 фазы · 400 В</button></div></label>
-      <label>cos φ (1 — нагреватели, 0,8–0,9 — двигатели)<input type="number" step="0.01" min="0.5" max="1" value="${s.cos}" oninput="calcSet('cos',this.value)"></label>
-      <h3>2. Кабель</h3>
-      <label>Материал жил
-        <div class="calc-seg"><button class="${s.mat==='cu'?'sel':''}" onclick="calcSet('mat','cu')">Медь</button><button class="${s.mat==='al'?'sel':''}" onclick="calcSet('mat','al')">Алюминий</button></div></label>
-      <label>Прокладка
-        <div class="calc-seg"><button class="${s.lay==='hidden'?'sel':''}" onclick="calcSet('lay','hidden')">Скрыто / в трубе</button><button class="${s.lay==='open'?'sel':''}" onclick="calcSet('lay','open')">Открыто</button></div></label>
+      <div class="calc-f">Сеть
+        <div class="calc-seg"><button class="${s.ph===1?'sel':''}" onclick="calcSet('ph',1)">1 фаза, 230 В</button><button class="${s.ph===3?'sel':''}" onclick="calcSet('ph',3)">3 фазы, 400 В</button></div></div>
+      <label>cos φ: у нагревателей 1, у двигателей 0,8–0,9<input type="number" step="0.01" min="0.5" max="1" value="${s.cos}" oninput="calcSet('cos',this.value)"></label>
+      <h3>Кабель</h3>
+      <div class="calc-f">Материал жил
+        <div class="calc-seg"><button class="${s.mat==='cu'?'sel':''}" onclick="calcSet('mat','cu')">Медь</button><button class="${s.mat==='al'?'sel':''}" onclick="calcSet('mat','al')">Алюминий</button></div></div>
+      <div class="calc-f">Прокладка
+        <div class="calc-seg"><button class="${s.lay==='hidden'?'sel':''}" onclick="calcSet('lay','hidden')">Скрыто или в трубе</button><button class="${s.lay==='open'?'sel':''}" onclick="calcSet('lay','open')">Открыто</button></div></div>
       <label>Длина линии от щита, м<input type="number" step="1" min="1" max="1000" value="${s.L}" oninput="calcSet('L',this.value)"></label>
     </div>
-    <div class="calc-card calc-out" id="calcOut"></div>
+    <div class="calc-out" id="calcOut"></div>
   </div>`;
   calcCompute();
 }
@@ -67,23 +67,23 @@ function calcCompute(){
   if(S&&In&&s.mat==='cu'&&s.ph===1){const typical={1.5:10,2.5:16,4:25,6:32,10:50}[S];if(typical&&In>typical)warn.push(`На практике для ${f(S,1)} мм² меди ставят автомат не больше ${typical} А — запас на нагрев в пучке и старение изоляции.`);}
   const IdopS=S?tbl[S]:0;
   $('calcOut').innerHTML=`
-    <h3>Результат</h3>
-    <div class="calc-results">
+    <div class="tester"><div class="calc-results">
       <div class="calc-big"><span>Расчётный ток</span><b>${f(I,1)} А</b></div>
       <div class="calc-big accent"><span>Автомат</span><b>${In?'C'+In:'—'}</b></div>
       <div class="calc-big green"><span>Кабель ${s.mat==='cu'?'ВВГнг-LS':'АВВГ'}</span><b>${S?(s.ph===3?'5':'3')+'×'+f(S,1).replace(',0','')+' мм²':'—'}</b></div>
       <div class="calc-big ${S&&dU(S)>5?'red':''}"><span>Потеря напряжения</span><b>${S?f(dU(S),1)+' %':'—'}</b></div>
-    </div>
-    ${warn.length?`<div class="calc-warn">${warn.map(w=>'⚠️ '+w).join('<br>')}</div>`:''}
+    </div></div>
+    <div class="calc-sheet">
+    ${warn.length?`<div class="calc-warn">${warn.join('<br>')}</div>`:''}
     <h3>Как посчитано</h3>
     <ol class="calc-steps">
-      <li>Ток: ${s.ph===3?`<span class="fm">I = P / (√3 · U · cos φ) = ${f(P,0)} / (1,73 · ${U} · ${f(cos,2)}) = ${f(I,1)} А</span>`:`<span class="fm">I = P / (U · cos φ) = ${f(P,0)} / (${U} · ${f(cos,2)}) = ${f(I,1)} А</span>`}</li>
+      <li>Ток: ${s.ph===3?`<span class="fm">${frac('I = ','P','√3 · U · cos φ')}${frac(' = ',f(P,0),`1,73 · ${U} · ${f(cos,2)}`)} = ${f(I,1)} А</span>`:`<span class="fm">${frac('I = ','P','U · cos φ')}${frac(' = ',f(P,0),`${U} · ${f(cos,2)}`)} = ${f(I,1)} А</span>`}</li>
       <li>Автомат — ближайший стандартный номинал не меньше тока: <span class="fm">Iн = ${In||'—'} А ≥ ${f(I,1)} А</span>. Характеристика C — для бытовых линий, D — для двигателей с тяжёлым пуском.</li>
       <li>Сечение — такое, чтобы допустимый ток кабеля был не меньше номинала автомата: <span class="fm">Iдоп(${S?f(S,1):'—'} мм²) = ${IdopS||'—'} А ≥ Iн = ${In||'—'} А</span> (ПУЭ табл. ${s.mat==='cu'?'1.3.4':'1.3.5'}, ${s.lay==='hidden'?'скрыто/в трубе':'открыто'}). Автомат защищает КАБЕЛЬ, поэтому кабель не может быть слабее автомата.</li>
-      <li>Потеря напряжения на ${s.L} м: <span class="fm">ΔU = ${s.ph===3?'√3':'2'} · I · ρ · L · cos φ / (S · U) = ${S?f(dU(S),2):'—'} %</span> (допускается до 5 %).</li>
+      <li>Потеря напряжения на ${s.L} м: <span class="fm">${frac('ΔU = ',(s.ph===3?'√3':'2')+' · I · ρ · L · cos φ','S · U')} · 100 % = ${S?f(dU(S),2):'—'} %</span> (допускается до 5 %).</li>
       ${s.ph===1?'<li>Розетки, ванная, кухня — через УЗО 30 мА или дифавтомат. Номинал УЗО — на ступень выше автомата.</li>':'<li>Для двигателя: после автомата — пускатель и тепловое реле с уставкой по току двигателя ('+f(I,1)+' А).</li>'}
     </ol>
-    <button class="lb primary" onclick="goPage('labs')">🔎 Потренироваться: «Найди ошибку»</button>`;
+    <button class="lb primary" onclick="goPage('labs');pickTask('f1')">К заданиям «Найди ошибку»</button></div>`;
 }
 try{renderCalc();}catch(e){console.error('calc',e);}
 """

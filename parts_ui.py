@@ -41,46 +41,62 @@ function render(){
         const desc=(d.termsDesc&&d.termsDesc[i])||'';
         return `<circle class="term ${hl?'term-hl':''}" data-id="${c.id}" data-t="${i}" cx="${t.x}" cy="${t.y}" r="${hl?6.5:5}"><title>${desc}</title></circle>`;
       }).join('')}
-      <text class="comp-label" x="${d.lx||d.w/2}" y="${d.h+13}" text-anchor="middle">${c.label}</text></g>`;
+      ${['comp-halo','comp-label'].map(k=>`<text class="${k}" x="${d.lx||d.w/2}" y="${d.h+13}" text-anchor="middle">${c.label}</text>`).join('')}</g>`;   // the halo: white under the letters where a wire passes
   }).join('');
 
   $('canvasHint').style.display=state.comps.length?'none':'';
   renderInspector();
 }
 
-function setStatus(msgs){$('statusbar').innerHTML=msgs.map(m=>`<div class="msg ${m.type}">${m.text}</div>`).join('');}
+function setStatus(msgs){$('statusbar').innerHTML=msgs.map(m=>`<div class="msg ${m.type}">${tidy(m.text)}</div>`).join('');}
 
 /* ================= 2D INTERACTION ================= */
 const svg=$('canvas');
 function svgPoint(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
 function relabel(){const cnt={};state.comps.forEach(c=>{cnt[c.type]=(cnt[c.type]||0)+1;c.label=DEFS[c.type].code+cnt[c.type];});}
 
-let lastTap={id:null,t:0};
+/* the circuit was changed by hand: with the power on the result is seen at once */
+function circuitChanged(){
+  saveCircuit();if(simOut&&state.comps.length)runSim();else render();
+  if(currentViewMode==='3d')update3DWorkbench();
+}
+/* finish the wire started at another terminal */
+function joinWire(id,t){
+  const s=state.wireStart;state.wireStart=null;$('ghostG').innerHTML='';
+  if(s&&(s.c!==id||s.t!==t)){state.wires.push({id:uid(),a:{...s},b:{c:id,t}});circuitChanged();}
+  else render();
+}
+function placePart(type,p){
+  const d=DEFS[type];
+  const c={id:uid(),type,x:Math.max(0,Math.min(1400-d.w,Math.round((p.x-d.w/2)/13)*13)),
+    y:Math.max(0,Math.min(720-d.h,Math.round((p.y-d.h/2)/13)*13)),rot:0,props:{...(d.props||{})},on:(d.code==='QF'||d.code==='QD'),tripped:false,blown:false,label:''};
+  state.comps.push(c);relabel();state.selected=null;$('ghostG').innerHTML='';circuitChanged();   // not selected: the tray stays open for the next part
+  return c;
+}
+/* the wire that still hangs on the pointer */
+let ghostWire=(a,p)=>`<path class="ghostwire" d="${wirePath(a,p)}"/>`;
+
+/* the terminal under the pointer; a finger takes the nearest one within reach */
+function termAt(e,reach){
+  const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest&&el.closest('.term');
+  if(t||e.pointerType!=='touch')return t||null;
+  let best=null,d=reach||30;
+  document.querySelectorAll('#compsG .term').forEach(x=>{const r=x.getBoundingClientRect(),k=Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY);if(k<d){d=k;best=x;}});
+  return best;
+}
+let lastTap={id:null,t:0,done:0};
 svg.addEventListener('pointerdown',e=>{
-  const termEl=e.target.closest('.term'),compEl=e.target.closest('.comp'),wireEl=e.target.closest('.wire');
+  const termEl=termAt(e,state.mode==='wire'||state.wireStart?30:13),compEl=e.target.closest('.comp'),wireEl=e.target.closest('.wire');
   const p=svgPoint(e);
   if(termEl&&(state.mode==='wire'||state.mode==='select')){
     const id=termEl.dataset.id,ti=+termEl.dataset.t;
-    if(!state.wireStart)state.wireStart={c:id,t:ti};
-    else{
-      if(state.wireStart.c!==id||state.wireStart.t!==ti){
-        state.wires.push({id:uid(),a:{...state.wireStart},b:{c:id,t:ti}});saveCircuit();
-      }
-      state.wireStart=null;$('ghostG').innerHTML='';
-    }
-    render();return;
-  }
-  if(state.mode==='place'&&state.placeType){
-    const d=DEFS[state.placeType];
-    const c={id:uid(),type:state.placeType,x:Math.max(0,Math.min(1400-d.w,Math.round((p.x-d.w/2)/13)*13)),
-      y:Math.max(0,Math.min(720-d.h,Math.round((p.y-d.h/2)/13)*13)),rot:0,props:{...(d.props||{})},on:(d.code==='QF'||d.code==='QD'),tripped:false,blown:false,label:''};
-    state.comps.push(c);relabel();state.selected=c.id;saveCircuit();render();
-    if(currentViewMode==='3d')update3DWorkbench();
+    if(state.wireStart)joinWire(id,ti);else{state.wireStart={c:id,t:ti};render();}
     return;
   }
+  if(state.mode==='place'&&state.placeType){placePart(state.placeType,p);if(!e.shiftKey)setMode('select');return;}
   if(state.mode==='delete'){
     if(compEl){removeComp(compEl.dataset.id);return;}
-    if(wireEl){state.wires=state.wires.filter(w=>w.id!==wireEl.dataset.wid);saveCircuit();render();if(currentViewMode==='3d')update3DWorkbench();return;}
+    if(wireEl){state.wires=state.wires.filter(w=>w.id!==wireEl.dataset.wid);circuitChanged();return;}
   }
   if(compEl){
     state.selected=compEl.dataset.id;const c=compById(state.selected);
@@ -102,50 +118,48 @@ svg.addEventListener('pointermove',e=>{
   }
   if(state.wireStart){
     const c=compById(state.wireStart.c);if(!c)return;
-    const a=termGlobal(c,state.wireStart.t);
-    $('ghostG').innerHTML=`<path class="ghostwire" d="${wirePath(a,{x:p.x,y:p.y})}"/>`;
+    $('ghostG').innerHTML=ghostWire(termGlobal(c,state.wireStart.t),{x:p.x,y:p.y},termDir(c,state.wireStart.t));
   }
 });
 
 svg.addEventListener('pointerup',()=>{
   if(state.drag){
     const id=state.drag.id,moved=state.drag.moved;
-    if(moved){saveCircuit();if(currentViewMode==='3d')update3DWorkbench();}
     state.drag=null;
+    if(moved){state.selected=null;saveCircuit();render();}
     if(!moved){
       const cc=compById(id);
       if(cc&&(cc.type==='button'||cc.type==='button_nc')&&simOut){momentaryPress(id);return;}
       const now=Date.now();
-      if(lastTap.id===id&&now-lastTap.t<380){toggleComp(id);lastTap={id:null,t:0};}
-      else lastTap={id,t:now};
+      if(lastTap.id===id&&now-lastTap.t<380){toggleComp(id);lastTap={id:null,t:0,done:now};}
+      else lastTap={id,t:now,done:0};
     }
   }
 });
 
-svg.addEventListener('dblclick',e=>{const compEl=e.target.closest('.comp');if(!compEl)return;const cc=compById(compEl.dataset.id);if(cc&&(cc.type==='button'||cc.type==='button_nc')&&simOut)return;toggleComp(compEl.dataset.id);});
+svg.addEventListener('dblclick',e=>{const compEl=e.target.closest('.comp');if(!compEl||Date.now()-lastTap.done<600)return;const cc=compById(compEl.dataset.id);if(cc&&(cc.type==='button'||cc.type==='button_nc')&&simOut)return;toggleComp(compEl.dataset.id);});
 svg.addEventListener('contextmenu',e=>{
   e.preventDefault();state.mode='select';state.placeType=null;state.wireStart=null;
-  document.body.className='';document.querySelectorAll('.lib-item').forEach(b=>b.classList.remove('active'));syncToolbar();render();
+  setBodyMode('');document.querySelectorAll('.lib-item').forEach(b=>b.classList.remove('active'));syncToolbar();render();
 });
 
 document.addEventListener('keydown',e=>{
-  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||!$('page-builder').classList.contains('active')||e.ctrlKey||e.metaKey)return;
   if(e.key==='Escape'){
     state.mode='select';state.placeType=null;state.wireStart=null;state.selected=null;
-    document.body.className='';document.querySelectorAll('.lib-item').forEach(b=>b.classList.remove('active'));syncToolbar();$('ghostG').innerHTML='';render();closeExportMenu();
+    setBodyMode('');document.querySelectorAll('.lib-item').forEach(b=>b.classList.remove('active'));syncToolbar();$('ghostG').innerHTML='';render();closeExportMenu();
   }
   if(e.key==='Delete'&&state.selected)removeComp(state.selected);
   if(e.key==='r'||e.key==='R'||e.key==='к')rotateSel();
   if(e.key==='w'||e.key==='W'||e.key==='ц')setMode('wire');
   if(e.key==='v'||e.key==='V'||e.key==='м')setMode('select');
-  if(e.key==='Enter')powerOn();
+  if(e.key==='Enter'&&!e.target.closest('button,a'))bigKey();
 });
 
 function removeComp(id){
   state.comps=state.comps.filter(c=>c.id!==id);
   state.wires=state.wires.filter(w=>w.a.c!==id&&w.b.c!==id);
-  if(state.selected===id)state.selected=null;relabel();saveCircuit();render();
-  if(currentViewMode==='3d')update3DWorkbench();
+  if(state.selected===id)state.selected=null;relabel();circuitChanged();
 }
 function rotateSel(){
   const c=compById(state.selected);if(!c){toast('Сначала выбери элемент');return;}
@@ -156,12 +170,13 @@ function toggleComp(id){
   const c=compById(id);if(!c)return;
   if(c.type==='switch'||c.type==='button')c.on=!c.on;
   else if(c.type==='breaker'){if(c.tripped){c.tripped=false;c.on=true;}else c.on=!c.on;}
-  else if(c.type==='fuse'&&c.blown){c.blown=false;toast('Предохранитель заменён ✓');}
+  else if(c.type==='fuse'&&c.blown){c.blown=false;toast('Предохранитель заменён');}
   else return;
   saveCircuit();if(simOut)runSim();else render();
   if(currentViewMode==='3d')update3DWorkbench();
 }
 function clearAll(){
+  closeExportMenu();
   if(!state.comps.length&&!state.wires.length)return;
   state.comps=[];state.wires=[];state.selected=null;simOut=null;lastRes=null;
   $('formulaBar').innerHTML='';saveCircuit();render();
@@ -175,11 +190,12 @@ function explainComp(c){
   const e=lastRes.elemRes&&lastRes.elemRes.find(x=>x.id===c.id);
   let h='';
   if(c.type==='ground'||c.type==='pe_bus'){
-    h+=`<b>Защитное заземление PE:</b><br>Потенциал шины: <b>0.0 В (Земля)</b><br>Ток через заземлитель: <b>${fmt(lastRes.peCurrent||0)} А</b><br>Напряжение прикосновения безопасно.`;
+    h+=`Потенциал: <b>0 В</b><br>Ток через заземлитель: <b>${fmt(lastRes.peCurrent||0)} А</b><br>Напряжение прикосновения безопасно.`;
   }else if(c.type==='diode'||c.type==='led'){
     const dInf=lastRes.diodesInfo&&lastRes.diodesInfo.find(x=>x.id===c.id);
     if(dInf){
-      h+=`<b>Полярность и P-N переход:</b><br>Анод (+) → Катод (−)<br>Состояние: <b>${dInf.on?'ОТКРЫТ (ток течёт)':'ЗАПЕРТ'}</b><br>Ток через диод: <b>${fmt(Math.abs(dInf.current))} А</b>`;
+      const I=Math.abs(dInf.rms||dInf.current||0);
+      h+=`P-N переход <b>${I>1e-4?'открыт, ток течёт':'закрыт'}</b><br>Ток через ${c.type==='led'?'светодиод':'диод'}: <b>${fmt(I)} А</b>`;
     }
   }else if(c.type==='ammeter'&&e){
     h+=`<b>Как получилось:</b><br>Ток цепи проходит через амперметр последовательно:<br>I = ${fmt(Math.abs(e.current))} А`;
@@ -197,43 +213,22 @@ function explainComp(c){
 
 function renderInspector(){
   const el=$('inspector'),c=compById(state.selected);
-  if(!c){
-    el.innerHTML=`<div class="insp-empty">
-      <h3>🛠 Управление конструктором</h3>
-      <ol>
-        <li>Кликни элемент в библиотеке слева, затем на поле</li>
-        <li>Соединяй клеммы проводниками (клик по кружку ◦)</li>
-        <li>Включай «🧊 3D Стенд» или «🔬 3D Анатомия» вверху</li>
-        <li>Нажми «⚡ Включить питание» для запуска физики</li>
-      </ol>
-      <h3>🏷 Обозначения выводов</h3>
-      <ul>
-        <li><b>АНОД (+)</b> — положительный вывод диода/LED</li>
-        <li><b>КАТОД (−)</b> — отрицательный вывод диода/LED (полоса)</li>
-        <li><b>PE</b> — защитное заземление (зелено-желтый провод, 0 В)</li>
-      </ul>
-    </div>`;
-    return;
-  }
-
+  if(!c){el.innerHTML='';return;}
   const d=DEFS[c.type];
   let h=`<div class="insp">
-    <h3>${d.name} <span class="badge ${c.type==='ground'?'pe':''}">${c.label}</span></h3>
-    <p class="insp-info">${d.info}</p>`;
-  h+=explainComp(c);
-
+    <div class="insp-who"><h3>${d.name} <span class="badge">${c.label}</span></h3><p class="insp-info">${tidy(d.info)}</p></div>
+    <div class="insp-num">`;
   (d.fields||[]).forEach(([key,label,min,max])=>{
-    h+=`<label>${label}</label><input type="number" min="${min}" max="${max}" step="any" value="${c.props[key]}" data-id="${c.id}" data-prop="${key}" class="prop-inp">`;
+    h+=`<label>${label}<input type="number" min="${min}" max="${max}" step="any" value="${c.props[key]}" data-id="${c.id}" data-prop="${key}" class="prop-inp"></label>`;
   });
-
-  h+=`<div class="insp-btns">
-    <button class="ib accent" onclick="openAnatomyFromInspector()">🔬 3D Анатомия и физика аппарата</button>`;
-  if(c.type==='switch'||c.type==='button')h+=`<button class="ib ${c.on?'green':''}" onclick="toggleComp('${c.id}')">${c.on?'✅ Включен — выключить':'⭘ Выключен — включить'}</button>`;
-  if(c.type==='breaker')h+=c.tripped?`<button class="ib red" onclick="toggleComp('${c.id}')">⚠️ Сработал — сбросить</button>`:`<button class="ib ${c.on?'green':''}" onclick="toggleComp('${c.id}')">${c.on?'✅ Включен — отключить':'⭘ Отключен — включить'}</button>`;
-  if(c.type==='fuse'&&c.blown)h+=`<button class="ib red" onclick="toggleComp('${c.id}')">🔥 Сгорел — заменить</button>`;
-  h+=`<button class="ib" onclick="rotateSel()">⟳ Повернуть на 90°</button>
-      <button class="ib red" onclick="removeComp('${c.id}')">🗑 Удалить элемент</button>
-  </div></div>`;
+  h+=tidy(explainComp(c))+'</div><div class="insp-btns">';
+  if(c.type==='switch'||c.type==='button')h+=`<button class="ib ${c.on?'green':''}" onclick="toggleComp('${c.id}')">${c.on?'Выключить':'Включить'}</button>`;
+  if(c.type==='breaker')h+=c.tripped?`<button class="ib red" onclick="toggleComp('${c.id}')">Сбросить защиту</button>`:`<button class="ib ${c.on?'green':''}" onclick="toggleComp('${c.id}')">${c.on?'Отключить':'Включить'}</button>`;
+  if(c.type==='fuse'&&c.blown)h+=`<button class="ib red" onclick="toggleComp('${c.id}')">Заменить сгоревший</button>`;
+  h+=`<button class="ib" onclick="openAnatomyFromInspector()">Устройство в 3D</button>
+      <button class="ib" onclick="rotateSel()">Повернуть</button>
+      <button class="ib red" onclick="removeComp('${c.id}')">Убрать</button>
+  </div><button class="insp-x" onclick="state.selected=null;render()" aria-label="Закрыть, вернуться к деталям">✕</button></div>`;
   el.innerHTML=h;
 
   el.querySelectorAll('.prop-inp').forEach(inp=>inp.addEventListener('change',()=>{
@@ -264,30 +259,30 @@ function exWire(a,ta,b,tb){state.wires.push({id:uid(),a:{c:a.id,t:ta},b:{c:b.id,
 function loadExample(n){
   simOut=null;lastRes=null;state.comps=[];state.wires=[];state.selected=null;$('formulaBar').innerHTML='';
   if(n===1){
-    const gb=exAdd('battery',140,330),sa=exAdd('switch',400,330),hl=exAdd('lamp',660,330);
+    const gb=exAdd('battery',300,430),sa=exAdd('switch',540,280),hl=exAdd('lamp',780,430);
     exWire(gb,1,sa,0);exWire(sa,1,hl,0);exWire(hl,1,gb,0);
-    setStatus([{type:'info',text:'📂 Пример «Свет»: замкни выключатель (двойной клик) и нажми «⚡ Включить питание».'}]);
+    setStatus([{type:'info',text:'Замкни рубильник двойным кликом и нажми «Включить».'}]);
   }else if(n===2){
     const gb=exAdd('battery',110,420),sb=exAdd('button',350,180),k=exAdd('relay',620,150),hl=exAdd('lamp',950,420);
     exWire(gb,1,sb,0);exWire(sb,1,k,0);exWire(k,1,gb,0);
     exWire(gb,1,k,2);exWire(k,3,hl,0);exWire(hl,1,gb,0);
-    setStatus([{type:'info',text:'📂 Пример «Реле»: нажми кнопку и включи питание.'}]);
+    setStatus([{type:'info',text:'Нажми кнопку и включи питание.'}]);
   }else if(n===3){
     const gb=exAdd('battery',90,340),qf=exAdd('breaker',320,340),a=exAdd('ammeter',560,340),m=exAdd('motor',800,340),v=exAdd('voltmeter',800,520);
     exWire(gb,1,qf,0);exWire(qf,1,a,0);exWire(a,1,m,0);exWire(m,1,gb,0);
     exWire(v,0,m,0);exWire(v,1,m,1);
-    setStatus([{type:'info',text:'📂 Пример «Мотор + защита»: включи питание — приборы покажут значения.'}]);
+    setStatus([{type:'info',text:'Включи питание: приборы покажут ток и напряжение.'}]);
   }else if(n===4){
     const g=exAdd('acsource',120,330,{E:12,f:50}),sa=exAdd('switch',350,190),hl=exAdd('lamp',600,190),os=exAdd('scope',600,460);
     sa.on=true;
     exWire(g,1,sa,0);exWire(sa,1,hl,0);exWire(hl,1,g,0);
     exWire(os,0,hl,0);exWire(os,1,hl,1);
-    setStatus([{type:'info',text:'📂 «Переменный ток + осциллограф»: кликни по осциллографу — увидишь синусоиду!'}]);
+    setStatus([{type:'info',text:'Включи питание и кликни по осциллографу: на экране будет синусоида.'}]);
   }else if(n===5){
     const g=exAdd('acsource',120,330,{E:12,f:50}),vd=exAdd('diode',360,200),r=exAdd('resistor',620,200,{R:47}),os=exAdd('scope',620,460);
     exWire(g,1,vd,0);exWire(vd,1,r,0);exWire(r,1,g,0);
     exWire(os,0,r,0);exWire(os,1,r,1);
-    setStatus([{type:'info',text:'📂 «Диодный выпрямитель»: ток идёт только от Анода к Катоду, полуволна срезана!'}]);
+    setStatus([{type:'info',text:'Включи питание. Ток идёт только от анода к катоду, поэтому одна полуволна срезана.'}]);
   }else if(n===6){
     // New Example 6: Grounding PE & Fault Protection
     const gb=exAdd('battery',100,340,{V:24});
@@ -299,7 +294,7 @@ function loadExample(n){
     // Connect PE to battery minus and to motor chassis ground
     exWire(pe,0,gb,0);
     exWire(sw,0,qf,1);exWire(sw,1,pe,0); // switch shorts phase to PE!
-    setStatus([{type:'info',text:'📂 Пример «Защитное заземление PE»: замкни выключатель SA (пробой фазы на корпус) и включи питание — автомат QF мгновенно выбьет, защитив цепь!'}]);
+    setStatus([{type:'info',text:'Замкни рубильник SA1, это пробой фазы на корпус, и включи питание. Автомат QF сразу отключит цепь.'}]);
   }else if(n===7){
     // New Example 7: Anode & Cathode polarity demonstration
     const gb=exAdd('battery',120,340,{V:12});
@@ -310,7 +305,7 @@ function loadExample(n){
     exWire(vd,1,led,0); // Cathode to LED Anode
     exWire(led,1,r,0); // LED Cathode to Resistor
     exWire(r,1,gb,0); // Resistor to Minus
-    setStatus([{type:'info',text:'📂 Пример «Катод и Анод»: ток течёт в прямом направлении через Анод (+) в Катод (−). Светодиод горит!'}]);
+    setStatus([{type:'info',text:'Включи питание. Ток течёт от анода (+) к катоду (−), и светодиод горит.'}]);
   }
   relabel();saveCircuit();render();
   if(currentViewMode==='3d')update3DWorkbench();
@@ -318,24 +313,24 @@ function loadExample(n){
 
 /* ================= THEORY ================= */
 const THEORY=[
-{sec:'Основные законы',icon:'⚖️',sub:'Фундамент электротехники',items:[
+{sec:'Основные законы',icon:'',sub:'Фундамент электротехники',items:[
  {t:'Закон Ома для участка цепи',f:'$$I=\\dfrac{U}{R}$$',x:'Ток прямо пропорционален напряжению и обратно пропорционален сопротивлению.'},
  {t:'Закон Джоуля–Ленца',f:'$$Q=I^2 R t$$',x:'Тепловое действие тока. На этом принципе работают лампы накаливания, обогреватели и плавкие предохранители.'},
  {t:'Мощность постоянного тока',f:'$$P=UI=I^2R=\\dfrac{U^2}{R}$$',x:'Мощность [Вт]. Выделяется на активных сопротивлениях нагрузки.'},
  {t:'Первый закон Кирхгофа (узлы)',f:'$$\\sum I_{вх}=\\sum I_{вых}$$',x:'Сумма токов, входящих в узел, равна сумме выходящих токов.'}
 ]},
-{sec:'Полярность, Катод и Анод',icon:'⚡',sub:'Физика движения зарядов',items:[
- {t:'Катод и Анод в полупроводниках (Диоды / LED)',f:'$$\\text{Анод (+)} \\to \\text{Катод (−)}$$',x:'В диодах <b>Анод</b> соединён с P-областью (дырки), а <b>Катод</b> — с N-областью (электроны, серебристая полоска). Ток течёт от Анода к Катоду! Физические электроны движутся навстречу.'},
- {t:'Катод и Анод в батарее при разряде',f:'$$\\text{Анод (−)} \\to \\text{Катод (+)}$$',x:'При разряде аккумулятора отрицательный полюс является <b>Анодом</b> (окисление, отдача e⁻ во внешнюю цепь), а положительный — <b>Катодом</b> (приём e⁻).'},
- {t:'Электронный луч в Осциллографе (ЭЛТ)',f:'$$e^-: \\text{Катод} \\to \\text{Анод (Экран)}$$',x:'Подогреваемый катод испускает электроны (термоэмиссия), а ускоряющий анод фокусирует луч на люминофор экрана.'}
+{sec:'Полярность: катод и анод',icon:'',sub:'Куда движутся заряды',items:[
+ {t:'Катод и анод диода',f:'$$\\text{Анод (+)} \\to \\text{Катод (−)}$$',x:'<b>Анод</b> соединён с P-областью (дырки), <b>катод</b> с N-областью (электроны), на корпусе его отмечает полоска. Ток течёт от анода к катоду, электроны движутся навстречу.'},
+ {t:'Катод и анод батареи при разряде',f:'$$\\text{Анод (−)} \\to \\text{Катод (+)}$$',x:'Минус батареи при разряде работает <b>анодом</b>: отдаёт электроны во внешнюю цепь. Плюс работает <b>катодом</b> и принимает их.'},
+ {t:'Луч в осциллографе (ЭЛТ)',f:'$$e^-: \\text{Катод} \\to \\text{Анод (Экран)}$$',x:'Подогреваемый катод испускает электроны (термоэмиссия), а ускоряющий анод фокусирует луч на люминофор экрана.'}
 ]},
-{sec:'Заземление и электробезопасность',icon:'🛡️',sub:'Защита жизни людей и оборудования (ПУЭ)',items:[
+{sec:'Заземление и электробезопасность',icon:'',sub:'Защита людей и оборудования (ПУЭ)',items:[
  {t:'Защитное заземление (PE)',f:'$$R_з \\le 4\\ \\text{Ом}$$',x:'Преднамеренное электрическое соединение металлических корпусов оборудования с землёй. Отводит ток повреждения в грунт.'},
  {t:'Напряжение прикосновения',f:'$$U_{пр} = I_h \\cdot R_h \\le 50\\ \\text{В}$$',x:'При наличии заземления потенциал корпуса снижается до безопасного значения, а защита (QF/УЗО) мгновенно отключает сеть.'},
- {t:'Цветовая маркировка проводников',f:'$$L:\\text{коричн./черн.}\\;N:\\text{синий}\\;PE:\\text{жёлто-зелёный}$$',x:'Проводник PE всегда жёлто-зелёный. Его запрещено разрывать выключателями!'}
+ {t:'Цветовая маркировка проводников',f:'$$L:\\text{коричн./черн.}\\;N:\\text{синий}\\;PE:\\text{жёлто-зелёный}$$',x:'Проводник PE всегда жёлто-зелёный. Его запрещено разрывать выключателями.'}
 ]},
-{sec:'Переменный ток и радиоэлементы',icon:'〰️',sub:'Синусоида, реактивные сопротивления',items:[
- {t:'Действующие значения AC',f:'$$I=\\dfrac{I_m}{\\sqrt2},\\qquad U=\\dfrac{U_m}{\\sqrt2}$$',x:'220 В в розетке — действующее значение. Амплитудное значение ≈ 311 В при частоте 50 Гц.'},
+{sec:'Переменный ток и радиоэлементы',icon:'',sub:'Синусоида, реактивные сопротивления',items:[
+ {t:'Действующие значения переменного тока',f:'$$I=\\dfrac{I_m}{\\sqrt2},\\qquad U=\\dfrac{U_m}{\\sqrt2}$$',x:'230 В в розетке — действующее значение. Амплитуда при этом около 325 В, частота 50 Гц.'},
  {t:'Реактивное сопротивление конденсатора',f:'$$X_C=\\dfrac{1}{2\\pi f C}$$',x:'Конденсатор не пропускает постоянный ток, но проводит переменный ток тем лучше, чем выше частота.'},
  {t:'Индуктивное сопротивление катушки',f:'$$X_L=2\\pi f L$$',x:'Катушка сопротивляется изменениям переменного тока за счёт явления самоиндукции.'}
 ]}
@@ -353,44 +348,21 @@ function renderTheory(){
 
 /* ================= LABS ================= */
 const LABS=[
-{id:'l1',icon:'💡',t:'Задание 1. Зажги лампу',d:'Собери: Источник → Выключатель → Лампа → обратно к источнику.',check:x=>x.sim&&x.sim.lit.size>=1&&!x.sim.short},
-{id:'l2',icon:'🔆',t:'Задание 2. Две лампы параллельно',d:'Две лампы параллельно одному источнику — обе горят.',check:x=>x.sim&&x.sim.lit.size>=2&&!x.sim.short},
-{id:'l3',icon:'🛡️',t:'Задание 3. Защита автоматом',d:'Автомат в цепи, лампа горит, автомат не сработал.',check:x=>x.sim&&x.sim.lit.size>=1&&!x.sim.short&&x.comps.some(c=>c.type==='breaker'&&c.on&&!c.tripped)},
-{id:'l4',icon:'⚡',t:'Задание 4. Испытай защиту при КЗ',d:'Соедини клеммы источника напрямую проводом — защита должна сработать.',check:x=>x.sim&&x.sim.protection},
-{id:'l5',icon:'🔘',t:'Задание 5. Релейное управление',d:'Кнопка → катушка реле, контакт реле → лампа.',check:x=>x.sim&&x.sim.lit.size>=1&&Object.values(x.sim.relays).some(v=>v)},
-{id:'l6',icon:'📊',t:'Задание 6. Измерения',d:'Амперметр последовательно, вольтметр параллельно — оба показывают значения.',check:x=>x.sim&&x.sim.lit.size+x.sim.motors.size>=1&&Object.values(x.sim.readA).some(v=>+v>0.01)&&Object.values(x.sim.readV).some(v=>+v>0.5)},
-{id:'l7',icon:'⚙️',t:'Задание 7. Запусти двигатель',d:'Источник → автомат → двигатель. Двигатель вращается.',check:x=>x.sim&&x.sim.motors.size>=1&&!x.sim.short},
-{id:'l8',icon:'🟢',t:'Задание 8. Диод и светодиод',d:'Источник → резистор → светодиод. Горит при правильной полярности (Анод к плюсу).',check:x=>x.sim&&x.sim.leds.size>=1&&!x.sim.short},
-{id:'l9',icon:'📺',t:'Задание 9. Осциллограф и синусоида',d:'Генератор ~ + нагрузка + осциллограф. Осциллограф должен записать сигнал.',check:x=>x.sim&&!x.sim.short&&x.comps.some(c=>c.type==='acsource')&&x.comps.some(c=>c.type==='scope')&&x.sim.scopeAny},
-{id:'l10',icon:'〰️',t:'Задание 10. Диодный выпрямитель',d:'Генератор ~ → Диод → Резистор: ток идёт, полуволна срезана.',check:x=>x.sim&&!x.sim.short&&x.comps.some(c=>c.type==='acsource')&&x.comps.some(c=>c.type==='diode')&&x.sim.diodeFlow},
-{id:'l11',icon:'🛡️',t:'Задание 11. Защитное заземление (PE)',d:'Собери цепь с элементом «Заземление (PE)», подключи его к контуру питания. Убедись, что ток заземления зафиксирован.',check:x=>x.comps.some(c=>c.type==='ground'||c.type==='pe_bus')&&x.sim&&!x.sim.short&&x.sim.flowing},
-{id:'l12',icon:'⚡',t:'Задание 12. Срабатывание защиты при пробое на PE',d:'Вызови замыкание фазы на провод заземления PE — автомат QF должен мгновенно обесточить схему.',check:x=>x.sim&&x.sim.protection&&x.comps.some(c=>c.type==='ground'||c.type==='pe_bus')}
+{id:'l1',icon:'',t:'Задание 1. Зажги лампу',d:'Собери по кругу источник, выключатель и лампу. Когда круг замкнётся, лампа загорится.',check:x=>x.sim&&x.sim.lit.size>=1&&!x.sim.short},
+{id:'l2',icon:'',t:'Задание 2. Две лампы параллельно',d:'Подключи две лампы параллельно одному источнику. Обе должны гореть.',check:x=>x.sim&&x.sim.lit.size>=2&&!x.sim.short},
+{id:'l3',icon:'',t:'Задание 3. Защита автоматом',d:'Поставь в цепь лампы автомат. Лампа горит, автомат не срабатывает.',check:x=>x.sim&&x.sim.lit.size>=1&&!x.sim.short&&x.comps.some(c=>c.type==='breaker'&&c.on&&!c.tripped)},
+{id:'l4',icon:'',t:'Задание 4. Испытай защиту при КЗ',d:'Соедини плюс и минус батареи через автомат, без лампы. Автомат должен отключить цепь.',check:x=>x.sim&&x.sim.protection},
+{id:'l5',icon:'',t:'Задание 5. Релейное управление',d:'Кнопка включает катушку реле, а контакт реле зажигает лампу.',check:x=>x.sim&&x.sim.lit.size>=1&&Object.values(x.sim.relays).some(v=>v)},
+{id:'l6',icon:'',t:'Задание 6. Измерения',d:'Включи амперметр последовательно, а вольтметр параллельно. Оба должны показать значения.',check:x=>x.sim&&x.sim.lit.size+x.sim.motors.size>=1&&Object.values(x.sim.readA).some(v=>+v>0.01)&&Object.values(x.sim.readV).some(v=>+v>0.5)},
+{id:'l7',icon:'',t:'Задание 7. Запусти двигатель',d:'Подключи двигатель к источнику через автомат и запусти его.',check:x=>x.sim&&x.sim.motors.size>=1&&!x.sim.short},
+{id:'l8',icon:'',t:'Задание 8. Диод и светодиод',d:'Подключи светодиод к источнику через резистор. Он горит, только если анод смотрит на плюс.',check:x=>x.sim&&x.sim.leds.size>=1&&!x.sim.short},
+{id:'l9',icon:'',t:'Задание 9. Осциллограф и синусоида',d:'Подключи к генератору нагрузку и осциллограф. На экране должна появиться синусоида.',check:x=>x.sim&&!x.sim.short&&x.comps.some(c=>c.type==='acsource')&&x.comps.some(c=>c.type==='scope')&&x.sim.scopeAny},
+{id:'l10',icon:'',t:'Задание 10. Диодный выпрямитель',d:'Собери генератор, диод и резистор по кругу. Ток идёт, но одна полуволна срезана.',check:x=>x.sim&&!x.sim.short&&x.comps.some(c=>c.type==='acsource')&&x.comps.some(c=>c.type==='diode')&&x.sim.diodeFlow},
+{id:'l11',icon:'',t:'Задание 11. Защитное заземление (PE)',d:'Собери цепь с лампой и соедини с землёй PE минус батареи. Лампа при этом горит как обычно.',check:x=>x.comps.some(c=>c.type==='ground'||c.type==='pe_bus')&&x.sim&&!x.sim.short&&x.sim.flowing},
+{id:'l12',icon:'',t:'Задание 12. Срабатывание защиты при пробое на PE',d:'Соедини землю PE с минусом, а плюс проведи на неё через автомат. Это пробой, и автомат отключит цепь.',check:x=>x.sim&&x.sim.protection&&x.comps.some(c=>c.type==='ground'||c.type==='pe_bus')}
 ];
 
 let labDone={};try{labDone=JSON.parse(getCookie('energolab_labs')||'{}');}catch(e){labDone={};}
-function renderLabs(){
-  $('labsWrap').innerHTML=LABS.map((l,i)=>`
-    <div class="lab-card ${labDone[l.id]?'done':''}" id="lab-${l.id}">
-      <div class="lab-num">${String(i+1).padStart(2,'0')}</div>
-      <span class="ico">${l.icon}</span><h3>${l.t}</h3><p>${l.d}</p>
-      <div class="lab-status" id="labst-${l.id}">${labDone[l.id]?'✅ Выполнено':''}</div>
-      <div class="lab-btns"><button class="lb primary" onclick="checkLab('${l.id}')">🔍 Проверить</button>
-      <button class="lb" onclick="goPage('builder')">🛠 В конструктор</button></div>
-    </div>`).join('');
-}
-function checkLab(id){
-  runSim();
-  const l=LABS.find(x=>x.id===id);
-  const ok=l.check({sim:simOut,comps:state.comps});
-  const el=$('labst-'+id);
-  if(ok){
-    el.textContent='✅ Выполнено! Отличная работа!';el.className='lab-status ok';
-    labDone[id]=true;setCookie('energolab_labs',JSON.stringify(labDone));$('lab-'+id).classList.add('done');toast('🎉 Задание выполнено!');
-  }else{
-    el.textContent='❌ Пока не получилось — собери схему и включи питание';el.className='lab-status fail';
-  }
-}
-
 /* ================= NAVIGATION ================= */
 function goPage(p){
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
@@ -478,8 +450,8 @@ function initApp(){
   step('theory',renderTheory);
   step('labs',renderLabs);
   step('quiz',renderQuizSetup);
-  step('circuit',()=>{if(!loadCircuit())loadExample(1);});
-  step('render',render);
+  step('circuit',openWorkshop);
+  step('render',()=>setView(gameView));
   setTimeout(renderMath,300);
 }
 """

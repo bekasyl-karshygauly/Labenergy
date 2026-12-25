@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 
-HEAD_OFFLINE = r"""<meta name="theme-color" content="#0b1220">
+HEAD_OFFLINE = r"""<meta name="theme-color" content="#3aa6a0">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 <script>/* the manifest is of use only on a site, not in a file opened from disk */
 if(location.protocol.indexOf('http')===0){var mf=document.createElement('link');mf.rel='manifest';mf.href='manifest.webmanifest';document.head.appendChild(mf);}</script>"""
@@ -27,7 +27,7 @@ OFFLINE_JS = r"""
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let ask=null;
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(btn)btn.hidden=false;});
-  window.addEventListener('appinstalled',()=>{ask=null;if(btn)btn.hidden=true;say('📲 Labenergy установлен как приложение',4000);});
+  window.addEventListener('appinstalled',()=>{ask=null;if(btn)btn.hidden=true;say('Labenergy установлен как приложение',4000);});
   if(btn){
     if(ios&&!app)btn.hidden=false;
     btn.onclick=()=>{
@@ -40,7 +40,7 @@ OFFLINE_JS = r"""
   const fill=reg=>new Promise(done=>{const ch=new MessageChannel();ch.port1.onmessage=e=>done(!!e.data);reg.active.postMessage('fill',[ch.port2]);});
   const start=()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(fill).then(ok=>{
     window.offlineReady=ok;
-    if(ok&&!mem('el_offline')){mem('el_offline','1');say('✅ Сайт сохранён: теперь он откроется и без интернета',5000);}
+    if(ok&&!mem('el_offline')){mem('el_offline','1');say('Сайт сохранён. Теперь он откроется и без интернета',5000);}
     if(ok&&app&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   }).catch(e=>console.warn('offline mode is unavailable:',e));
   if(document.readyState==='complete')start();else window.addEventListener('load',start);
@@ -49,10 +49,11 @@ OFFLINE_JS = r"""
 
 SW_TEMPLATE = r"""/* Labenergy service worker. Built by assemble.py from parts_offline.py: do not edit by hand. */
 const LIBS=__LIBS__;
+const STYLES=__STYLES__;
 const APP='labenergy-app',LIB='labenergy-lib-__HASH__';
 const PAGE=new URL('./',self.location).href;
 const SHELL=[PAGE].concat(['manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'].map(p=>new URL(p,PAGE).href));
-const FONTS=LIBS.filter(u=>u.endsWith('.css')).map(u=>u.slice(0,u.lastIndexOf('/')+1)+'fonts/');
+const FONTS=STYLES.map(u=>new URL('fonts/',u).href).concat('https://fonts.gstatic.com/');
 const isLib=u=>LIBS.includes(u)||FONTS.some(f=>u.startsWith(f));
 
 /* a library file: from the cache, otherwise from the network into the cache */
@@ -66,7 +67,7 @@ async function lib(url){
 async function fill(){
   const need=async u=>{const r=await lib(u);if(!r.ok)throw new Error(u+' '+r.status);return r;};
   const res=await Promise.allSettled(LIBS.map(async u=>{
-    const r=await need(u);if(!u.endsWith('.css'))return;
+    const r=await need(u);if(!STYLES.includes(u))return;
     const css=await r.clone().text(),f=[...new Set([...css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map(m=>new URL(m[1],u).href))];
     await Promise.all(f.map(need));
   }));
@@ -101,7 +102,7 @@ self.addEventListener('fetch',e=>{
 """
 
 MANIFEST = {
-    "name": "Labenergy — тренажёр электрика",
+    "name": "Labenergy, тренажёр электрика",
     "short_name": "Labenergy",
     "description": "3D-лаборатория электрика: конструктор схем, щиток, поиск неисправностей, расчёт кабеля и тест.",
     "lang": "ru",
@@ -109,8 +110,8 @@ MANIFEST = {
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
-    "background_color": "#0b1220",
-    "theme_color": "#0b1220",
+    "background_color": "#3aa6a0",
+    "theme_color": "#3aa6a0",
     "icons": [
         {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
         {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
@@ -122,10 +123,16 @@ MANIFEST = {
 def offline_files(html):
     """sw.js and manifest.webmanifest for an assembled page."""
     head = html[:html.index("<style>")]
-    libs = re.findall(r'(?:src|href)="(https://[^"]+)"', head)
+    libs, styles = [], []
+    for tag in re.findall(r"<(?:link|script)\b[^>]*>", head):
+        url = re.search(r'(?:src|href)="(https://[^"]+)"', tag)
+        if url and 'rel="preconnect"' not in tag:
+            libs.append(url.group(1))
+            if 'rel="stylesheet"' in tag:
+                styles.append(url.group(1))
     assert libs, "no CDN files found in the page head"
     digest = hashlib.sha1("\n".join(libs).encode()).hexdigest()[:8]
-    sw = SW_TEMPLATE.replace("__LIBS__", json.dumps(libs, indent=1)).replace("__HASH__", digest)
+    sw = SW_TEMPLATE.replace("__LIBS__", json.dumps(libs, indent=1)).replace("__STYLES__", json.dumps(styles, indent=1)).replace("__HASH__", digest)
     return {
         "sw.js": sw,
         "manifest.webmanifest": json.dumps(MANIFEST, ensure_ascii=False, indent=2) + "\n",

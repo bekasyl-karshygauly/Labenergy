@@ -22,25 +22,41 @@ function getCookie(n){
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400);}
 function fmt(x){if(!isFinite(x))return '∞';const a=Math.abs(x);if(a>=100)return x.toFixed(1);if(a>=1)return x.toFixed(2);return x.toFixed(3);}
 
-/* ================= LIBRARY ================= */
-function buildLib(){
-  let html='';
-  for(const cat in CATS){
-    html+=`<div class="lib-cat">${CATS[cat]}</div><div class="lib-grid">`;
-    for(const type in DEFS){
-      const d=DEFS[type];if(d.cat!==cat)continue;
-      const dummy={id:0,type,props:{...(d.props||{})},on:false,label:'',tripped:false,blown:false};
-      html+=`<button class="lib-item" data-type="${type}" onclick="pickPlace('${type}')">
-        <svg viewBox="-4 -4 ${d.w+8} ${d.h+8}">${d.draw(dummy,{})}</svg><span>${d.name}</span></button>`;
-    }
-    html+='</div>';
-  }
-  $('lib').innerHTML=html;
+/* a fraction is written as a fraction: numerator over denominator */
+const frac=(lead,a,b)=>`${lead}<span class="tx-fr"><span>${a}</span><span>${b}</span></span>`;
+/* texts for reading: a decimal comma, lowered indices (U_ф), fractions given as [U|R] */
+const tidy=t=>String(t==null?'':t).replace(/(\d) (?=(?:[мк]?А|[мк]?В|к?Вт|к?Ом|мм²|Гц|°C|%)(?![а-яёa-z]))/gi,'$1\u00a0').replace(/(^|[^\d.])(\d+)\.(\d+)(?!\.?\d)/g,'$1$2,$3')
+  .replace(/\[([^\]|<>]+)\|([^\]|<>]+)\]/g,(m,a,b)=>frac('',a,b)).replace(/([A-Za-zА-Яа-яφ])_([A-Za-zА-Яа-я0-9]+)/g,'$1<sub>$2</sub>');
+
+/* ================= 3D OVER THE WHOLE WINDOW ================= */
+/* The camera aims at the free place («box»), while the picture itself covers the whole frame:
+   the window behind the panels, or on a phone the block that holds the canvas. */
+function drawBehind(ren,cam,box,frame){
+  const r=box.getBoundingClientRect(),F=frame?frame.getBoundingClientRect():{left:0,top:0,width:innerWidth,height:innerHeight};
+  const c=ren.domElement,p=c.offsetParent?c.offsetParent.getBoundingClientRect():F;if(!r.width||!r.height)return;
+  cam.setViewOffset(r.width,r.height,F.left-r.left,F.top-r.top,F.width,F.height);
+  ren.setSize(F.width,F.height,false);
+  c.style.cssText+=`;position:absolute;left:${F.left-p.left}px;top:${F.top-p.top}px;width:${F.width}px;height:${F.height}px`;
+}
+const narrow=()=>innerWidth<=820;
+const byFinger=()=>matchMedia('(hover:none)').matches;   // no keys at hand: hints must not name them
+/* sharpness of the picture: a whole window at double density takes too much memory */
+const glRatio=()=>Math.min(window.devicePixelRatio||1,narrow()?2:1.5);
+/* When memory runs out the browser takes the 3D picture away and leaves a white sheet.
+   Show the wall instead, until the picture is given back. */
+function guardGL(ren){
+  const c=ren.domElement;
+  c.addEventListener('webglcontextlost',()=>{c.style.visibility='hidden';
+    setTimeout(()=>{if(ren.getContext().isContextLost())toast('Браузеру не хватило памяти на 3D. Обнови страницу');},1500);});
+  c.addEventListener('webglcontextrestored',()=>{c.style.visibility='';});
 }
 
+/* ================= TOOLS ================= */
+/* the tool changes, «Больше места» stays as the user left it */
+function setBodyMode(c){document.body.classList.remove('wire-mode','del-mode','place-mode');if(c)document.body.classList.add(c);}
 function pickPlace(type){
   state.mode='place';state.placeType=type;state.wireStart=null;
-  document.body.className='place-mode';syncToolbar();
+  setBodyMode('place-mode');syncToolbar();
   document.querySelectorAll('.lib-item').forEach(b=>b.classList.toggle('active',b.dataset.type===type));
 }
 function syncToolbar(){
@@ -50,7 +66,7 @@ function syncToolbar(){
 }
 function setMode(m){
   state.mode=m;state.placeType=null;state.wireStart=null;
-  document.body.className=m==='wire'?'wire-mode':m==='delete'?'del-mode':'';
+  setBodyMode(m==='wire'?'wire-mode':m==='delete'?'del-mode':'');
   document.querySelectorAll('.lib-item').forEach(b=>b.classList.remove('active'));
   syncToolbar();render();
 }
@@ -81,7 +97,7 @@ function exportJSON(){
   if(!state.comps.length){toast('Схема пуста');return;}
   const data={app:'EnergoLab',version:3,date:new Date().toISOString(),comps:state.comps,wires:state.wires};
   downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'energolab_scheme.json');
-  toast('💾 Проект сохранён в .json');closeExportMenu();
+  toast('Проект сохранён в .json');closeExportMenu();
 }
 function importProject(input){
   const file=input.files[0];if(!file)return;
@@ -90,12 +106,12 @@ function importProject(input){
     try{
       const d=JSON.parse(e.target.result);
       if(d&&Array.isArray(d.comps)){
-        powerOff();state.comps=d.comps;state.wires=Array.isArray(d.wires)?d.wires:[];
+        powerOff();setQuest(null,'Мой проект');state.comps=d.comps;state.wires=Array.isArray(d.wires)?d.wires:[];
         state.selected=null;relabel();saveCircuit();render();
         if(currentViewMode==='3d')update3DWorkbench();
-        toast('📂 Проект загружен ✓');
-      }else toast('⚠️ Файл неверного формата');
-    }catch(err){toast('⚠️ Ошибка чтения файла');}
+        toast('Проект открыт');
+      }else toast('Файл неверного формата');
+    }catch(err){toast('Ошибка чтения файла');}
   };
   rd.readAsText(file);input.value='';closeExportMenu();
 }
@@ -153,71 +169,45 @@ function exportSPICE(){
   if(hasDiode)lines.push('.model DMOD D(Is=1e-14 N=1)');
   lines.push('.tran 1m 200m');lines.push('.end');
   downloadBlob(new Blob([lines.join('\n')],{type:'text/plain'}),'energolab_scheme.cir');
-  toast('⚙️ SPICE-файл сохранён — открой в Multisim / LTspice');closeExportMenu();
-}
-
-function prepareSvgForExport(){
-  const clone=svg.cloneNode(true);
-  // a saved picture has no stylesheet of the page: write the computed look into every element
-  const A=svg.querySelectorAll('*'),B=clone.querySelectorAll('*');
-  A.forEach((a,i)=>{
-    const c=getComputedStyle(a),t=['text','tspan'].includes(a.tagName);
-    const P=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','visibility'].concat(t?['font-family','font-size','font-weight','text-anchor','dominant-baseline','paint-order','letter-spacing']:[]);
-    P.forEach(p=>{const v=c.getPropertyValue(p);if(v)B[i].style.setProperty(p,v);});
-  });
-  clone.querySelectorAll('.term,.selbox').forEach(t=>t.remove());
-  const g=clone.querySelector('#ghostG');if(g)g.innerHTML='';
-  const hint=clone.querySelector('#canvasHint');if(hint)hint.style.display='none';
-  clone.setAttribute('width','1400');clone.setAttribute('height','760');
-  clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
-  return clone;
+  toast('SPICE-файл сохранён. Открой его в Multisim или LTspice');closeExportMenu();
 }
 
 function exportPDFPrint(){
   if(!state.comps.length){toast('Схема пуста');return;}
   const clone=prepareSvgForExport();
   const svgStr=new XMLSerializer().serializeToString(clone);
-  const w=window.open('','_blank');if(!w){toast('⚠️ Разреши всплывающие окна');return;}
+  const w=window.open('','_blank');if(!w){toast('Разреши всплывающие окна');return;}
   w.document.write(`<!DOCTYPE html><html><head><title>Labenergy — схема</title><style>
     body{margin:0;padding:24px;font-family:Arial,sans-serif;background:#fff;color:#111}
     svg{width:100%;height:auto;display:block}
-  </style></head><body><h2>⚡ Labenergy — схема</h2>${svgStr}</body></html>`);
+  </style></head><body><h2>Labenergy — схема</h2>${svgStr}</body></html>`);
   w.document.close();w.focus();
   setTimeout(()=>{w.print();},400);closeExportMenu();
 }
 
-/* the scheme as a picture: the PNG export and the PDF page use the same one */
-function schemeCanvas(){
-  const str=new XMLSerializer().serializeToString(prepareSvgForExport());
-  return new Promise((ok,no)=>{
-    const img=new Image();img.onerror=no;
-    img.onload=()=>{
-      const cv=document.createElement('canvas');cv.width=2800;cv.height=1520;
-      const ctx=cv.getContext('2d');ctx.fillStyle='#0d1526';ctx.fillRect(0,0,cv.width,cv.height);
-      ctx.drawImage(img,0,0,cv.width,cv.height);ok(cv);
-    };
-    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
-  });
+/* the diagram as a picture on a white sheet */
+function schemePicture(done){
+  const str=new XMLSerializer().serializeToString(prepareSvgForExport()),img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas');cv.width=2800;cv.height=1520;
+    const ctx=cv.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img,0,0,cv.width,cv.height);done(cv);
+  };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
 }
-
-async function exportPDFFile(){
+function exportPDFFile(){
   if(!state.comps.length){toast('Схема пуста');return;}
   if(!window.jspdf){exportPDFPrint();return;}
-  try{
-    const {jsPDF}=window.jspdf;
-    const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    doc.text('Labenergy',10,17);
-    const cv=await schemeCanvas();
-    doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',10,25,277,277*cv.height/cv.width);
-    doc.save('energolab_scheme.pdf');
-    toast('📥 PDF скачан');
-  }catch(err){toast('⚠️ Используй «PDF через печать»');}
+  schemePicture(cv=>{
+    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    doc.addImage(cv.toDataURL('image/png'),'PNG',10,29.8,277,150.4,undefined,'FAST');
+    doc.save('energolab_scheme.pdf');toast('PDF скачан');
+  });
   closeExportMenu();
 }
-
 function exportPNG(){
   if(!state.comps.length){toast('Схема пуста');return;}
-  schemeCanvas().then(cv=>cv.toBlob(b=>{downloadBlob(b,'energolab_scheme.png');toast('🖼 PNG скачан');},'image/png'));
+  schemePicture(cv=>cv.toBlob(b=>{downloadBlob(b,'energolab_scheme.png');toast('PNG скачан');},'image/png'));
   closeExportMenu();
 }
 
@@ -225,6 +215,6 @@ function exportSVG(){
   if(!state.comps.length){toast('Схема пуста');return;}
   const str='<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(prepareSvgForExport());
   downloadBlob(new Blob([str],{type:'image/svg+xml'}),'energolab_scheme.svg');
-  toast('🎨 Вектор .svg скачан');closeExportMenu();
+  toast('Вектор .svg скачан');closeExportMenu();
 }
 """

@@ -127,7 +127,7 @@ function bfCompute(){
       });
       if(!best)break;
       const d=best.d,D=BD_DEV[d.type];d.tripped=true;bdSpark(d);
-      bdMsg('warn',best.how==='I'?(best.r>5?`⚡ Хлопок! ${bfCap(bfDev(d))} отключился мгновенно.`:`⏱ ${bfCap(bfDev(d))} нагрелся и через несколько минут отключился.`):(D.kind==='rcd'?'🛡 Щелчок! УЗО отключилось.':`🛡 Щелчок! ${bfCap(bfDev(d))} отключился.`));
+      bdMsg('warn',best.how==='I'?(best.r>5?`Хлопок! ${bfCap(bfDev(d))} отключился мгновенно.`:`${bfCap(bfDev(d))} нагрелся и через несколько минут отключился.`):(D.kind==='rcd'?'Щелчок! УЗО отключилось.':`Щелчок! ${bfCap(bfDev(d))} отключился.`));
     }
     bf.V=N;
     BD_GROUPS.forEach(g=>{const U=Math.abs(N.v('g:'+g.id+':L')-N.v('g:'+g.id+':N')),on=bf.plug[g.id]&&U>120;bd.energized[g.id]=on?(g.id==='light'?Math.min(1,Math.pow(U/226,4)):true):false;});
@@ -161,14 +161,14 @@ function bfRead(){
   if(R>2e7)return{t:'OL',u:'',s:'Цепи нет'};
   if(R>=1e6)return{t:bfNum(R/1e6,1),u:'МОм',s:''};
   if(R>=1000)return{t:bfNum(R/1000,1),u:'кОм',s:''};
-  return{t:bfNum(R,R<100?1:0),u:'Ом',s:R<1?'🔊 Пищит: цепь есть':''};
+  return{t:bfNum(R,R<100?1:0),u:'Ом',s:R<1?'Пищит: цепь есть':''};
 }
 /* a new pair of terminals or another range is a measurement; a reading that changed by itself is only noted */
 function bfMeasure(user){
   const r=bfRead(),key=r?[bf.A,bf.B].sort().join('|')+bf.mode:'';
   bf.r=r;if(!r){bf.key='';bf.last='';return;}
   const fresh=user&&key!==bf.key,txt=r.t+' '+r.u;
-  if(r.bad){if(fresh&&!bf.solved&&bf.c)bf.danger++;if(fresh)bdMsg('error','⚠️ Омметр подключили под напряжением. У настоящего прибора сгорел бы предохранитель. Сначала сними напряжение.');}
+  if(r.bad){if(fresh&&!bf.solved&&bf.c)bf.danger++;if(fresh)bdMsg('error','Омметр подключили под напряжением. У настоящего прибора сгорел бы предохранитель. Сначала сними напряжение.');}
   else if(fresh||(!user&&key===bf.key&&txt!==bf.last)){
     if(fresh&&bf.c&&!bf.solved)bf.n++;
     bf.notes.unshift(`${bfT(bf.A)} ↔ ${bfT(bf.B)}: <b>${r.t==='OL'?'цепи нет':txt}</b>`);bf.notes=bf.notes.slice(0,8);
@@ -208,9 +208,9 @@ function bfRandom(){const c=BF_CASES,left=c.filter(x=>!bfDone[x.id]&&x!==bf.c),P
 function bfList(){bf=bfFresh();bfBoard();bdRebuild();bfProbes();bfCompute();bdGoTab(0);bdRender();}
 function bfPower(){
   bd.powered=!bd.powered;bd.log=[];
-  if(!bd.powered)bdMsg('info','⏹ Рубильник в подъезде отключён: L и N ввода отсоединены. Можно измерять сопротивление и отсоединять провода.');
+  if(!bd.powered)bdMsg('info','Рубильник в подъезде отключён: L и N ввода отсоединены. Можно измерять сопротивление и отсоединять провода.');
   bfCompute();
-  if(bd.powered&&!bd.log.length)bdMsg('info','⚡ Напряжение подано. Ни один аппарат не отключился.');
+  if(bd.powered&&!bd.log.length)bdMsg('info','Напряжение подано. Ни один аппарат не отключился.');
   bdRender();
 }
 function bfToggle(id){
@@ -248,7 +248,7 @@ function bfVerdict(){
   if(s.k!==c.sus.k||s.id!==c.sus.id){
     bf.bad++;
     bf.said={dev:'Этот аппарат исправен. Виноват тот, у которого на входе 230 В, а на выходе при включённом рычаге 0.',wire:'Этот провод цел. У неисправного провода напряжение на концах разное, а без напряжения между ними нет цепи.',cable:'Кабель этой линии цел. Он виноват, когда защита отключается и без прибора.',load:'Здесь всё исправно. Прибор виноват, когда с ним защита отключается, а без него держится.'}[s.k];
-    if(bdPh()){bdGoTab(2);toast('❌ Не он. Почему — во вкладке «Ответ»');}
+    if(bdPh()){bdGoTab(2);toast('Не он. Почему, смотри во вкладке «Ответ»');}
     bdRender();return;
   }
   const st=bfStars();bf.solved=true;bf.said=null;bf.f=null;bf.stars=st;
@@ -256,7 +256,7 @@ function bfVerdict(){
   if(Object.keys(bfDone).length>=3&&!labDone.boardfault){labDone.boardfault=true;try{setCookie('energolab_labs',JSON.stringify(labDone));}catch(e){}}
   bd.wires.forEach(w=>{delete w.off;});for(const k in bf.plug)bf.plug[k]=true;bd.devices.forEach(d=>{d.tripped=false;d.on=true;});
   bd.powered=true;bd.log=[];bf.sus=null;bdSel=null;bdSelWire=null;bdFocus=null;bdApplyWireMats();bfCompute();bdUpdateMarks();bdGoTab(0);bdRender();
-  const el=$('bdSide');if(el)el.scrollTop=0;toast('🎯 Верно! Неисправность найдена');
+  const el=$('bdSide');if(el)el.scrollTop=0;toast('Верно! Неисправность найдена');
 }
 /* ---------- pointer ---------- */
 function bfMove(e){
@@ -264,9 +264,9 @@ function bfMove(e){
   const tid=bdTermAt(e,bdSnapPx(e));let o=null,w=null;if(!tid){o=bdRayHit(e);if(o&&o.userData.bdWire)w=bdWKey(o.userData.bdWire);}
   if(tid!==bdHoverT){bdHoverT=tid;bdRefreshTerms();}
   if(w!==bdHoverW){bdHoverW=w;bdApplyWireMats();}
-  if(tid){bdTipShow(e,`<b>${bfT(tid)}</b><span>клик — поставить ${bf.act==='A'?'красный':'чёрный'} щуп</span>`);cv.style.cursor='crosshair';return;}
-  if(w){const W=o.userData.bdWire;bdTipShow(e,`<b>${o.userData.part}</b><span>${bfT(W.a)} — ${bfT(W.b)}</span><span>${W.off?'отсоединён · ':''}клик — выбрать</span>`);cv.style.cursor='pointer';return;}
-  if(o&&o.userData.bdDev){const d=bd.devices.find(x=>x.id===o.userData.bdDev),lever=o.userData.action==='toggle';bdTipShow(e,`<b>${d?bfCap(bfDev(d)):''}</b><span>${lever?'клик — включить / отключить':'клик — выбрать'}</span>`);cv.style.cursor='pointer';return;}
+  if(tid){bdTipShow(e,`<b>${bfT(tid)}</b><span>Клик поставит ${bf.act==='A'?'красный':'чёрный'} щуп</span>`);cv.style.cursor='crosshair';return;}
+  if(w){const W=o.userData.bdWire;bdTipShow(e,`<b>${o.userData.part}</b><span>${bfT(W.a)} — ${bfT(W.b)}</span><span>${W.off?'Отсоединён. ':''}Клик выбирает</span>`);cv.style.cursor='pointer';return;}
+  if(o&&o.userData.bdDev){const d=bd.devices.find(x=>x.id===o.userData.bdDev),lever=o.userData.action==='toggle';bdTipShow(e,`<b>${d?bfCap(bfDev(d)):''}</b><span>${lever?'Клик включает и отключает':'Клик выбирает'}</span>`);cv.style.cursor='pointer';return;}
   bdTipHide();cv.style.cursor='';
 }
 function bfClick(e){
@@ -296,8 +296,8 @@ function bfRender(){
     const k=Object.keys(bfDone).length;
     h=`<div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Выбери заявку <small>решено ${k} из ${BF_CASES.length}</small></div>
       <p class="bd-note">В щитке спрятана одна неисправность. Прочитай жалобу, найди причину мультиметром и укажи виновника. Сейчас щиток исправен: можно потренироваться измерять.</p>
-      <div class="bd-row"><button class="an-pr-act green" onclick="bfRandom()">🎲 Случайная заявка</button></div>
-      <div class="bf-list">${BF_CASES.map(x=>`<button class="bf-case ${bfDone[x.id]?'done':''}" onclick="bfStart('${x.id}')"><b>№ ${num(x)} · ${lv[x.lv]}${bfDone[x.id]?`<em>${star(bfDone[x.id])}</em>`:''}</b><span>${x.say}</span></button>`).join('')}</div></div>${notes}`;
+      <div class="bd-row"><button class="an-pr-act green" onclick="bfRandom()">Случайная заявка</button></div>
+      <div class="bf-list">${BF_CASES.map(x=>`<button class="bf-case ${bfDone[x.id]?'done':''}" onclick="bfStart('${x.id}')"><b>№ ${num(x)}, ${lv[x.lv].toLowerCase()}${bfDone[x.id]?`<em>${star(bfDone[x.id])}</em>`:''}</b><span>${x.say}</span></button>`).join('')}</div></div>${notes}`;
   }else if(bf.solved){
     h=`<div class="an-pr-sec bf-ok" data-t="0"><div class="an-pr-sec-t">Заявка № ${num(c)} закрыта <small>${star(bf.stars)}</small></div>
       <p class="bf-say">Виновник: <b>${bfSusName(c.sus)}</b></p><p class="bd-note">${c.why}</p>
@@ -305,7 +305,7 @@ function bfRender(){
       <div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Короткий путь</div><ol class="bf-path">${c.path.map(p=>`<li>${p}</li>`).join('')}</ol><p class="bd-note">Щиток починен и под напряжением. Можно повторить замеры и сравнить.</p></div>${notes}`;
   }else{
     const s=bf.sus,w=s&&s.k==='wire'?bd.wires.find(x=>bdWKey(x)===s.id):null,d=s&&s.k==='dev'?bd.devices.find(x=>x.id===s.id):null;
-    let sel='<p class="bd-note">Выбери на щитке аппарат или провод, а кабель или прибор — в списке линий выше. Потом нажми «Это виновник» внизу.</p>';
+    let sel=`<p class="bd-note">Выбери на щитке аппарат или провод, а кабель или прибор ${bdPh()?'во вкладке «Линии»':'в списке линий выше'}. Потом нажми «Это виновник» внизу.</p>`;
     if(s){
       sel=`<div class="bd-sel"><div class="bd-sel-h"><b>${bfCap(bfSusName(s))}</b></div>`;
       if(d&&!['meter','spd'].includes(BD_DEV[d.type].kind))sel+=`<div class="bd-row"><button class="an-pr-act" onclick="bfToggle('${d.id}')">${d.tripped?'Взвести':(d.on!==false?'Отключить':'Включить')}</button></div>`;
@@ -322,28 +322,28 @@ function bfRender(){
       ${trips.length?`<div class="bd-sub bf-sub">Отключены</div><div class="bd-chips">${trips.map(x=>`<button class="bd-chip" onclick="bfToggle('${x.id}')">${bfCap(bfDev(x))}: включить</button>`).join('')}</div>`:''}</div>
     <div class="an-pr-sec" data-t="1"><div class="an-pr-sec-t">Линии и приборы</div>
       <div class="bf-lines">${BD_GROUPS.map(g=>`<div><b>${g.name}</b><button class="bf-sw ${bf.plug[g.id]?'on':''}" role="switch" aria-checked="${bf.plug[g.id]}" onclick="bfPlug('${g.id}')" title="Отключить или подключить прибор">${bfCap(BF_LOAD[g.id])}: ${bf.plug[g.id]?'вкл':'выкл'}</button><span><button class="bd-chip ${s&&s.k==='load'&&s.id===g.id?'used':''}" onclick="bfSuspect('load','${g.id}')">прибор?</button><button class="bd-chip ${s&&s.k==='cable'&&s.id===g.id?'used':''}" onclick="bfSuspect('cable','${g.id}')">кабель?</button></span></div>`).join('')}</div></div>
-    <div class="an-pr-sec" data-t="2"><div class="an-pr-sec-t">Кто виноват?</div>${bf.said?`<div class="msg error bf-no">❌ ${bf.said}</div>`:''}${sel}${chips(W,'Провода у щупов')}${chips(off,'Отсоединены')}</div>
-    <div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Подсказки <small>${bf.hint} из ${c.hints.length}</small></div>${c.hints.slice(0,bf.hint).map(t=>`<p class="bd-note">💡 ${t}</p>`).join('')}${bf.hint<c.hints.length?'<div class="bd-row"><button class="bd-ghost" onclick="bfHint()">Показать подсказку</button></div>':''}</div>${notes}`;
+    <div class="an-pr-sec" data-t="2"><div class="an-pr-sec-t">Кто виноват?</div>${bf.said?`<div class="msg error bf-no">${bf.said}</div>`:''}${sel}${chips(W,'Провода у щупов')}${chips(off,'Отсоединены')}</div>
+    <div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Подсказки <small>${bf.hint} из ${c.hints.length}</small></div>${c.hints.slice(0,bf.hint).map(t=>`<p class="bd-note">${t}</p>`).join('')}${bf.hint<c.hints.length?'<div class="bd-row"><button class="bd-ghost" onclick="bfHint()">Показать подсказку</button></div>':''}</div>${notes}`;
   }
   el.innerHTML=h;
   bdTabs(!c?['Заявки','Замеры']:(bf.solved?['Итог','Замеры']:['Заявка','Линии','Ответ']));
-  const dk=$('bdDock'),pw=`<button class="an-pr-act ${bd.powered?'on':''}" onclick="bfPower()">${bd.powered?'⏹ Снять напряжение':'⚡ Подать напряжение'}</button>`;
-  if(dk)dk.innerHTML=pw+(!c?'':(bf.solved?'<button class="an-pr-act green" onclick="bfRandom()">Следующая заявка</button><button class="bd-ghost" onclick="bfList()">К списку</button>':`<button class="an-pr-act green" onclick="bfVerdict()" ${bf.sus?'':'disabled'}>🎯 Это виновник</button>`));
+  const dk=$('bdDock'),pw=`<button class="an-pr-act ${bd.powered?'on':''}" onclick="bfPower()">${bd.powered?'Снять напряжение':'Подать напряжение'}</button>`;
+  if(dk)dk.innerHTML=pw+(!c?'':(bf.solved?'<button class="an-pr-act green" onclick="bfRandom()">Следующая заявка</button><button class="bd-ghost" onclick="bfList()">К списку</button>':`<button class="an-pr-act green" onclick="bfVerdict()" ${bf.sus?'':'disabled'}>Это виновник</button>`));
   bfHintLine();
 }
 function bfHintLine(){
   const h=$('bdHint');if(!h)return;h.classList.remove('act');if(bdPh()){bfPhoneHint();return;}
   const touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
-  h.innerHTML=touch?(!bdIsNear()?'Коснись нужного места — оно приблизится. <b>⌂ Вид</b> вернёт весь щиток':`Коснись клеммы — встанет ${bf.act==='A'?'красный':'чёрный'} щуп`)
-    :`Клик по клемме — ${bf.act==='A'?'красный':'чёрный'} щуп · клик по рычагу — вкл/откл · клик по проводу или аппарату — выбрать`;
+  h.innerHTML=touch?(!bdIsNear()?'Коснись нужного места, и оно приблизится. <b>⌂ Вид</b> вернёт весь щиток':`Коснись клеммы, туда встанет ${bf.act==='A'?'красный':'чёрный'} щуп`)
+    :`Клик по клемме ставит ${bf.act==='A'?'красный':'чёрный'} щуп, по рычагу включает и отключает, по проводу или аппарату выбирает`;
 }
-BD_MODES.fault=Object.assign({},BD_MODES.modern,{store:null,fault:true,viewY:-0.7,pad:1.9,title:'Найди неисправность',side:'🔎 Вызов электрика',lab:null,
-  task:'Прочитай жалобу → измерь напряжение и сопротивление → отключай линии и приборы → укажи виновника',
+BD_MODES.fault=Object.assign({},BD_MODES.modern,{store:null,fault:true,viewY:-0.7,pad:1.9,title:'Найди неисправность',side:'Вызов электрика',lab:null,
+  task:'Прочитай жалобу, найди причину мультиметром и укажи виновника.',
   enter(){bf=bfFresh();bfBoard();},after(){bfProbes();bfCompute();},compute:bfCompute,render:bfRender,hint:bfHintLine,
   volts:d=>bf.V?Math.abs(bf.V.v(d.id+':Lin')-bf.V.v(d.id+':Nin')):0
 });
 /* ---------- task and quiz ---------- */
-LABS.push({id:'boardfault',icon:'🔎',t:'Задание 25. Найди неисправность в щитке',d:'Во вкладке «Щиток», режим «Неисправности»: закрой три заявки. Читай жалобу, измеряй мультиметром, отключай приборы и указывай виновника.',open:'board',mode:'fault',
+LABS.push({id:'boardfault',icon:'',t:'Задание 25. Найди неисправность в щитке',d:'Во вкладке «Щиток», режим «Неисправности»: закрой три заявки. Читай жалобу, измеряй мультиметром, отключай приборы и указывай виновника.',open:'board',mode:'fault',
  check:()=>!!labDone.boardfault});
 QB.push(
 {t:'meas',q:'Розетка не работает, а между её N и PE прибор показывает 230 В. Что случилось?',a:['Оборван ноль линии','Оборвана фаза','Оборван PE','Сработал автомат линии'],c:0,e:'Фаза приходит на нулевой контакт через включённый прибор, а уйти по оборванному нулю не может.'},

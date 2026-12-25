@@ -8,22 +8,22 @@ a «разбор ошибок» list.
 QUIZ_JS = r"""
 /* ================= QUIZ ================= */
 const QUIZ_TOPICS={
-  law:{n:'Законы и расчёты',i:'⚖️'},
-  pol:{n:'Полярность: анод и катод',i:'±'},
-  safe:{n:'Электробезопасность и PE',i:'🛡️'},
-  prot:{n:'Защита: автомат, УЗО, предохранитель',i:'⚡'},
-  sw:{n:'Коммутация: выключатель, кнопка, реле, пускатель',i:'🎛'},
-  meas:{n:'Измерения и мультиметр',i:'📊'},
-  comp:{n:'Компоненты: резистор, LED, конденсатор',i:'🧩'},
-  ac:{n:'Переменный ток и двигатели',i:'〰️'}
+  law:{n:'Законы и расчёты',i:''},
+  pol:{n:'Полярность: анод и катод',i:''},
+  safe:{n:'Электробезопасность и PE',i:''},
+  prot:{n:'Защита: автомат, УЗО, предохранитель',i:''},
+  sw:{n:'Коммутация: выключатель, кнопка, реле, пускатель',i:''},
+  meas:{n:'Измерения и мультиметр',i:''},
+  comp:{n:'Компоненты: резистор, светодиод, конденсатор',i:''},
+  ac:{n:'Переменный ток и двигатели',i:''}
 };
 /* c — index of the right answer in a[] (answers are shuffled when the test starts) */
 const QB=[
-{t:'law',q:'Закон Ома для участка цепи:',a:['I = U / R','I = U · R','I = R / U','R = I · U'],c:0,e:'Ток прямо пропорционален напряжению и обратно пропорционален сопротивлению.'},
-{t:'law',q:'К резистору 220 Ом приложено 4,4 В. Какой ток через него течёт?',a:['20 мА','0,02 мА','968 мА','50 мА'],c:0,e:'I = U / R = 4,4 / 220 = 0,02 А = 20 мА.'},
+{t:'law',q:'Закон Ома для участка цепи:',a:['I = [U|R]','I = U · R','I = [R|U]','R = I · U'],c:0,e:'Ток прямо пропорционален напряжению и обратно пропорционален сопротивлению.'},
+{t:'law',q:'К резистору 220 Ом приложено 4,4 В. Какой ток через него течёт?',a:['20 мА','0,02 мА','968 мА','50 мА'],c:0,e:'I = [U|R] = [4,4|220] = 0,02 А = 20 мА.'},
 {t:'law',q:'Лампа на 12 В потребляет 0,5 А. Её мощность:',a:['6 Вт','24 Вт','0,04 Вт','12,5 Вт'],c:0,e:'P = U · I = 12 · 0,5 = 6 Вт.'},
 {t:'law',q:'Два резистора по 100 Ом соединили последовательно. Общее сопротивление:',a:['200 Ом','50 Ом','100 Ом','10 кОм'],c:0,e:'При последовательном соединении сопротивления складываются.'},
-{t:'law',q:'Два резистора по 100 Ом соединили параллельно. Общее сопротивление:',a:['50 Ом','200 Ом','100 Ом','0 Ом'],c:0,e:'Для двух одинаковых резисторов параллельно R = R₁ / 2. Параллельное соединение всегда меньше самого маленького из резисторов.'},
+{t:'law',q:'Два резистора по 100 Ом соединили параллельно. Общее сопротивление:',a:['50 Ом','200 Ом','100 Ом','0 Ом'],c:0,e:'Для двух одинаковых резисторов параллельно R = [R₁|2]. Параллельное соединение всегда меньше самого маленького из резисторов.'},
 {t:'law',q:'Первый закон Кирхгофа утверждает, что…',a:['сумма токов, входящих в узел, равна сумме выходящих','сумма напряжений в узле равна нулю','ток одинаков во всех ветвях','мощность сохраняется в проводе'],c:0,e:'Заряды в узле не накапливаются: сколько втекло, столько и вытекло.'},
 {t:'law',q:'Почему плохо затянутая клемма сильно греется?',a:['Растёт переходное сопротивление, и в контакте выделяется P = I²R','Падает напряжение сети','Ток в проводе уменьшается','Медь окисляется от света'],c:0,e:'Даже 0,1 Ом в контакте при 16 А дают 25 Вт тепла в точке — это причина пожаров в щитках.'},
 
@@ -70,17 +70,17 @@ const QB=[
 {t:'comp',q:'Резистор с полосами «коричневый, чёрный, красный, золотой» имеет номинал:',a:['1 кОм','102 Ом','10 Ом','12 кОм'],c:0,e:'1 и 0 → 10, красный множитель ×100 → 1000 Ом. Золотая полоса — допуск ±5 %.'},
 {t:'comp',q:'Полосы «красный, красный, коричневый» означают:',a:['220 Ом','22 Ом','2,2 кОм','221 Ом'],c:0,e:'2 и 2 → 22, коричневый множитель ×10 → 220 Ом.'},
 {t:'comp',q:'Красный светодиод без резистора подключили к 4,5 В. Что будет?',a:['Он сгорит от слишком большого тока','Будет светить тусклее','Проработает вечно','Не загорится, но и не испортится'],c:0,e:'У светодиода почти нет собственного сопротивления выше 2 В — ток ограничивает только резистор.'},
-{t:'comp',q:'Если сопротивление резистора увеличить с 220 Ом до 1 кОм, ток через светодиод…',a:['уменьшится примерно в 4,5 раза','вырастет','не изменится','станет переменным'],c:0,e:'I = (4,5 − 2) / R: 11 мА при 220 Ом и 2,5 мА при 1 кОм.'},
+{t:'comp',q:'Если сопротивление резистора увеличить с 220 Ом до 1 кОм, ток через светодиод…',a:['уменьшится примерно в 4,5 раза','вырастет','не изменится','станет переменным'],c:0,e:'I = [4,5 − 2|R]: 11 мА при 220 Ом и 2,5 мА при 1 кОм.'},
 {t:'comp',q:'Полоса со знаками «−» на корпусе электролитического конденсатора указывает:',a:['отрицательный вывод','положительный вывод','ёмкость','год выпуска'],c:0,e:'Электролит, включённый наоборот, греется и может вздуться или взорваться.'},
 {t:'comp',q:'Конденсатор в цепи постоянного тока после зарядки…',a:['ток не пропускает','пропускает ток без потерь','усиливает ток','выпрямляет ток'],c:0,e:'Между обкладками диэлектрик: идёт только ток зарядки, потом он прекращается.'},
 
-{t:'ac',q:'В розетке действующее напряжение 220 В. Его амплитуда примерно:',a:['311 В','220 В','156 В','380 В'],c:0,e:'Uₘ = U · √2 ≈ 220 · 1,41 ≈ 311 В.'},
+{t:'ac',q:'В розетке действующее напряжение 230 В. Его амплитуда примерно:',a:['325 В','230 В','163 В','400 В'],c:0,e:'Uₘ = U · √2 ≈ 230 · 1,414 ≈ 325 В.'},
 {t:'ac',q:'Частота электросети в России и Казахстане:',a:['50 Гц','60 Гц','100 Гц','400 Гц'],c:0,e:'50 периодов синусоиды в секунду.'},
 {t:'ac',q:'Что происходит с током асинхронного двигателя, если заклинить вал?',a:['Растёт в 5–7 раз, обмотки перегреваются','Падает до нуля','Не меняется','Становится постоянным'],c:0,e:'У неподвижного ротора нет противо-ЭДС — двигатель берёт пусковой ток. Поэтому нужны тепловое реле или автомат защиты двигателя.'},
 {t:'ac',q:'Металлический корпус электродвигателя обязательно соединяют с:',a:['защитным проводником PE','нулём N через выключатель','фазой','ничем'],c:0,e:'При пробое обмотки на корпус ток уйдёт по PE, и защита отключит двигатель.'},
 {t:'ac',q:'Двигатель «Δ/Y 220/380 В» подключают к сети 380 В по схеме:',a:['«звезда»','«треугольник»','последовательно с лампой','любой'],c:0,e:'«Треугольник» при 380 В даёт обмоткам в √3 раз больше напряжения — двигатель сгорит.'},
 {t:'ac',q:'Ротор асинхронного двигателя «беличья клетка» состоит из:',a:['алюминиевых стержней, замкнутых кольцами','постоянных магнитов','щёток и коллектора','одной медной катушки'],c:0,e:'Вращающееся поле статора наводит в стержнях ток, и ротор тянется за полем.'},
-{t:'ac',q:'Реактивное сопротивление конденсатора при росте частоты…',a:['уменьшается','растёт','не меняется','становится бесконечным'],c:0,e:'X_C = 1 / (2πfC): чем выше частота, тем легче конденсатор пропускает переменный ток.'}
+{t:'ac',q:'Реактивное сопротивление конденсатора при росте частоты…',a:['уменьшается','растёт','не меняется','становится бесконечным'],c:0,e:'X_C = [1|2πfC]: чем выше частота, тем легче конденсатор пропускает переменный ток.'}
 ];
 
 let quiz=null,quizN=10,quizTopics=new Set(Object.keys(QUIZ_TOPICS));
@@ -95,15 +95,16 @@ function renderQuizSetup(){
   const best=getCookie('energolab_quizbest'),pool=quizPool();
   const counts={};QB.forEach(q=>counts[q.t]=(counts[q.t]||0)+1);
   $('quizWrap').innerHTML=`<div class="quiz-card">
-    <div class="qz-head"><div><h3>Настрой тест</h3><p class="qz-muted">${QB.length} вопросов по ${Object.keys(QUIZ_TOPICS).length} темам. После каждого ответа — объяснение.</p></div>
+    <div class="qz-head"><div><h3>Настрой тест</h3><p class="qz-muted">${QB.length} вопросов по ${Object.keys(QUIZ_TOPICS).length} темам. После каждого ответа есть объяснение.</p></div>
       ${best?`<div class="qz-best">Лучший результат<b>${best}%</b></div>`:''}</div>
     <div class="qz-label">Темы <button class="qz-link" onclick="quizAllTopics()">выбрать все</button></div>
     <div class="qz-topics">${Object.entries(QUIZ_TOPICS).map(([k,v])=>`<button class="qz-topic ${quizTopics.has(k)?'sel':''}" onclick="quizToggleTopic('${k}')"><span>${v.i}</span>${v.n}<small>${counts[k]||0}</small></button>`).join('')}</div>
     <div class="qz-label">Сколько вопросов</div>
     <div class="q-opts">${[10,20,0].map(n=>`<button class="q-opt ${quizN===n?'sel':''}" onclick="quizN=${n};renderQuizSetup()">${n||'Все ('+pool.length+')'}</button>`).join('')}</div>
-    <button class="lb primary qz-start" onclick="startQuiz()">🚀 Начать тест · ${quizN?Math.min(quizN,pool.length):pool.length} вопр.</button>
+    <div class="qz-foot"><button class="lb primary qz-start" onclick="startQuiz()">Начать: ${plural(quizN?Math.min(quizN,pool.length):pool.length,'вопрос','вопроса','вопросов')}</button></div>
   </div>`;
 }
+const plural=(n,a,b,c)=>n+' '+(n%10===1&&n%100!==11?a:(n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function startQuiz(list){
   const src=list||shuffle(quizPool().slice());
@@ -120,14 +121,14 @@ function renderQuiz(){
   $('quizWrap').innerHTML=`<div class="quiz-card">
     <div class="qz-top"><span>Вопрос ${quiz.cur+1} из ${quiz.qs.length}</span><span class="qz-tag">${tp.i} ${tp.n}</span></div>
     <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
-    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-q">${tidy(q.q)}</div>
     <div class="q-answers">${q.a.map((t,i)=>{
       let cls='q-ans';if(answered){if(i===q.c)cls+=' correct';else if(i===a)cls+=' wrong';else cls+=' dim';}
-      return `<button class="${cls}" ${answered?'disabled':''} onclick="quizAnswer(${i})"><b>${String.fromCharCode(65+i)}</b> ${t}</button>`;}).join('')}</div>
-    ${answered?`<div class="qz-exp ${a===q.c?'ok':'bad'}"><b>${a===q.c?'✅ Верно!':'❌ Неверно.'}</b> ${q.e}</div>`:'<div class="qz-hint">Выбери ответ — сразу увидишь, верно ли, и объяснение.</div>'}
+      return `<button class="${cls}" ${answered?'disabled':''} onclick="quizAnswer(${i})"><b>${'АБВГДЕ'[i]}</b><span>${tidy(t)}</span></button>`;}).join('')}</div>
+    ${answered?`<div class="qz-exp ${a===q.c?'ok':'bad'}"><b>${a===q.c?'Верно!':'Неверно.'}</b> ${tidy(q.e)}</div>`:'<div class="qz-hint">Выбери ответ, и сразу увидишь объяснение.</div>'}
     <div class="q-nav">
-      <button class="lb" onclick="renderQuizSetup()">✖ Выйти</button>
-      ${answered?(last?`<button class="lb primary" onclick="finishQuiz()">Результат →</button>`:`<button class="lb primary" onclick="quiz.cur++;renderQuiz()">Далее →</button>`):''}
+      <button class="lb" onclick="renderQuizSetup()">Выйти</button>
+      ${answered?(last?`<button class="lb primary" onclick="finishQuiz()">Результат</button>`:`<button class="lb primary" onclick="quiz.cur++;renderQuiz()">Дальше</button>`):''}
     </div></div>`;
 }
 function finishQuiz(){
@@ -140,13 +141,13 @@ function finishQuiz(){
   quiz.wrong=wrong.map(x=>x.q.src);
   $('quizWrap').innerHTML=`<div class="quiz-card">
     <div style="text-align:center"><h3>Тест завершён</h3><div class="quiz-score">${pct}%</div>
-    <p style="font-size:17px">Правильных ответов: <b>${ok} из ${quiz.qs.length}</b>${pct>best&&best?' · <span style="color:var(--green)">новый рекорд!</span>':''}</p></div>
+    <p style="font-size:17px">Правильных ответов: <b>${ok} из ${quiz.qs.length}</b>${pct>best&&best?'. <span style="color:var(--y)">Новый рекорд!</span>':''}</p></div>
     <div class="qz-label">По темам</div>
-    <div class="qz-bytopic">${Object.entries(by).map(([t,r])=>{const p=Math.round(r.ok/r.n*100);return `<div class="qz-row"><span>${QUIZ_TOPICS[t].i} ${QUIZ_TOPICS[t].n}</span><div class="qz-bar"><i style="width:${p}%;background:${p>=80?'var(--green)':(p>=50?'var(--amber)':'var(--red)')}"></i></div><b>${r.ok}/${r.n}</b></div>`;}).join('')}</div>
-    ${wrong.length?`<div class="qz-label">Разбор ошибок</div><div class="qz-wrong">${wrong.map(x=>`<div class="qz-w"><div class="qz-wq">${x.q.q}</div><div class="qz-wa">Твой ответ: <s>${x.q.a[x.a]}</s> · Правильно: <b>${x.q.a[x.q.c]}</b></div><div class="qz-we">${x.q.e}</div></div>`).join('')}</div>`:'<p class="qz-perfect">🎉 Ни одной ошибки!</p>'}
+    <div class="qz-bytopic">${Object.entries(by).map(([t,r])=>{const p=Math.round(r.ok/r.n*100);return `<div class="qz-row"><span>${QUIZ_TOPICS[t].i} ${QUIZ_TOPICS[t].n}</span><div class="qz-bar"><i style="width:${p}%;background:${p>=80?'var(--green)':(p>=50?'var(--amber)':'var(--red)')}"></i></div><b>${r.ok} из ${r.n}</b></div>`;}).join('')}</div>
+    ${wrong.length?`<div class="qz-label">Разбор ошибок</div><div class="qz-wrong">${wrong.map(x=>`<div class="qz-w"><div class="qz-wq">${tidy(x.q.q)}</div><div class="qz-wa">Твой ответ: <s>${tidy(x.q.a[x.a])}</s>. Правильно: <b>${tidy(x.q.a[x.q.c])}</b></div><div class="qz-we">${tidy(x.q.e)}</div></div>`).join('')}</div>`:'<p class="qz-perfect">Ни одной ошибки!</p>'}
     <div class="qz-actions">
-      ${wrong.length?`<button class="lb primary" onclick="startQuiz(shuffle(quiz.wrong.slice()))">🔁 Повторить ошибки (${wrong.length})</button>`:''}
-      <button class="lb" onclick="renderQuizSetup()">🔄 Новый тест</button>
+      ${wrong.length?`<button class="lb primary" onclick="startQuiz(shuffle(quiz.wrong.slice()))">Повторить ошибки (${wrong.length})</button>`:''}
+      <button class="lb" onclick="renderQuizSetup()">Новый тест</button>
     </div></div>`;
 }
 """

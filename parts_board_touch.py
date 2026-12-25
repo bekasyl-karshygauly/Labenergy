@@ -17,10 +17,10 @@ const bdPxPerUnit=()=>bdRen.domElement.clientHeight/(2*bdTanV()*bdDist());
 const bdIsNear=()=>bdPxPerUnit()>=20;
 const bdBuzz=()=>{try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}};
 
-/* the multimeter lies over the top of the board and the hint over its bottom: the picture is centred between them */
+/* the keys or the multimeter lie over the top of the board and the hint over its bottom: the picture is centred between them */
 function bdInset(){
   if(!bdPh())return{t:0,b:0};
-  const m=$('bdMM');return{t:BD_MODES[bdMode].fault&&m?m.offsetHeight+10:0,b:46};
+  const m=$('bdMM');return{t:BD_MODES[bdMode].fault&&m?m.offsetHeight+10:50,b:50};
 }
 function bdViewShift(w,h){
   const i=bdInset(),s=(i.t-i.b)/2;
@@ -101,7 +101,7 @@ function bdTabs(names){
   const el=$('bdPTabs'),side=$('bdSide');if(!el||!side)return;
   if(bdTab>=names.length)bdTab=0;
   side.dataset.tab=bdTab;side.parentElement.classList.toggle('shut',!bdSheet);
-  el.innerHTML=names.map((n,i)=>`<button class="${i===bdTab&&bdSheet?'on':''}" onclick="bdTabTap(${i})">${n}</button>`).join('')+`<button class="bd-fold" onclick="bdFold()" aria-label="${bdSheet?'Свернуть панель':'Развернуть панель'}">${bdSheet?'▾':'▴'}</button>`;
+  el.innerHTML=names.map((n,i)=>`<button class="${i===bdTab&&bdSheet?'on':''}" onclick="bdTabTap(${i})">${n}</button>`).join('')+`<button class="bd-fold" onclick="bdFold()" aria-label="${bdSheet?'Свернуть панель':'Развернуть панель'}"><svg class="i i-chev"><use href="#i-chev"/></svg></button>`;
 }
 function bdTabTap(i){if(bdSheet&&i===bdTab){bdFold();return;}bdTab=i;bdSheet=true;bdRender();const s=$('bdSide');if(s)s.scrollTop=0;}
 function bdFold(){bdSheet=!bdSheet;bdRender();}
@@ -111,20 +111,22 @@ function bdGoTab(i){bdTab=i;bdSheet=true;bdTop();}
 function bdMenuShow(){const n=document.querySelector('.tabs'),t=n&&n.querySelector('.tab-main.active');if(bdPh()&&t)n.scrollLeft+=t.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-t.offsetWidth)/2;}
 /* ---------- line over the board: what is chosen and what can be done with it ---------- */
 function bdCtx(html,act){const h=$('bdHint');if(!h)return;h.innerHTML=html;h.classList.toggle('act',!!act);h.classList.toggle('ctx',/<button/.test(html));}
+/* a terminal in a few words: the line over the board is narrow */
+const bdShort=id=>bdTerms[id].name.replace(/ — (фаза|ноль|защитный)$/,'').replace(/ \((сверху|снизу)\)$/,'');
 const bdX='<button class="bd-cx" onclick="bdDrop()" aria-label="Снять выбор">✕</button>';
 function bdPhoneHint(){
   const d=bd.devices.find(x=>x.id===bdSel),w=bdSelWire&&bd.wires.find(x=>bdWKey(x)===bdSelWire);
-  if(bdPending&&bdTerms[bdPending])bdCtx(`<span><b>${bdTerms[bdPending].name}</b> → коснись второй клеммы</span>${bdX}`,true);
-  else if(d)bdCtx(`<span><b>${BD_DEV[d.type].short}</b></span><button onclick="bdNudge('${d.id}',-1)" aria-label="Влево">◀</button><button onclick="bdNudge('${d.id}',1)" aria-label="Вправо">▶</button>${['meter','spd'].includes(BD_DEV[d.type].kind)?'':`<button onclick="bdToggleDev('${d.id}')">${d.tripped?'Взвести':(d.on!==false?'Откл':'Вкл')}</button>`}<button class="red" onclick="bdRemove('${d.id}')">Убрать</button>${bdX}`);
-  else if(w)bdCtx(`<span>${bdTerms[w.a].name} — ${bdTerms[w.b].name}</span><button class="red" onclick="bdDelWire(bdSelWire)">Удалить</button>${bdX}`);
-  else bdCtx(bdIsNear()?'Коснись клеммы, потом второй — будет провод':(bd.devices.length?'Коснись места на щитке — приблизится':'Поставь аппараты кнопками внизу'));
+  if(bdPending&&bdTerms[bdPending])bdCtx(`<span><b>${bdShort(bdPending)}</b>. Теперь коснись второй клеммы</span>${bdX}`,true);
+  else if(d)bdCtx(`<span><b>${BD_DEV[d.type].short}</b></span><button onclick="bdNudge('${d.id}',-1)" aria-label="Влево"><svg class="i"><use href="#i-left"/></svg></button><button onclick="bdNudge('${d.id}',1)" aria-label="Вправо"><svg class="i"><use href="#i-right"/></svg></button>${['meter','spd'].includes(BD_DEV[d.type].kind)?'':`<button onclick="bdToggleDev('${d.id}')">${d.tripped?'Взвести':(d.on!==false?'Откл':'Вкл')}</button>`}<button class="red" onclick="bdRemove('${d.id}')">Убрать</button>`);
+  else if(w)bdCtx(`<span>${bdShort(w.a)} и ${bdShort(w.b)}</span><button class="red" onclick="bdDelWire(bdSelWire)">Удалить</button>${bdX}`);
+  else bdCtx(bdIsNear()?'Коснись двух клемм, чтобы соединить':(bd.devices.length?'Коснись щитка, и это место станет ближе':'Поставь аппараты кнопками внизу'));
 }
 function bfPhoneHint(){
   const s=bf.sus,x='<button class="bd-cx" onclick="bfSuspect(bf.sus.k,bf.sus.id)" aria-label="Снять выбор">✕</button>';
   if(s&&bf.c&&!bf.solved){
     const d=s.k==='dev'&&bd.devices.find(q=>q.id===s.id),w=s.k==='wire'&&bd.wires.find(q=>bdWKey(q)===s.id);
     bdCtx(`<span>${bfCap(bfSusName(s))}</span>${d&&!['meter','spd'].includes(BD_DEV[d.type].kind)?`<button onclick="bfToggle('${d.id}')">${d.tripped?'Взвести':(d.on!==false?'Откл':'Вкл')}</button>`:''}${w?`<button onclick="bfDetach('${s.id}')">${w.off?'Вернуть':'Отсоединить'}</button>`:''}${x}`);
-  }else bdCtx(bdIsNear()?`Коснись клеммы — встанет ${bf.act==='A'?'красный':'чёрный'} щуп`:'Коснись места на щитке — приблизится');
+  }else bdCtx(bdIsNear()?`Коснись клеммы: туда встанет ${bf.act==='A'?'красный':'чёрный'} щуп`:'Коснись щитка, и это место станет ближе');
 }
 /* ---------- switching between the phone and the computer layout ---------- */
 function bdPhoneSync(){

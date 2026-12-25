@@ -8,7 +8,7 @@ Loaded after parts_ui2 / parts_quiz: it extends DEFS, LABS, FAULTS, QB, THEORY.
 
 PHASE3_JS = r"""
 /* ================= THREE PHASES: COMPONENTS ================= */
-CATS.three='🔺 Три фазы 400 В';
+CATS.three='Три фазы 400 В';
 const PH3_TYPES=new Set(['mains3','breaker3','thermal3','motor3']);
 const PH_COL=['#c98446','#111827','#a3adbd'];   // L1 brown, L2 black, L3 grey
 const phLine=(i,x1,y1,x2,y2)=>(i===1?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#94a3b8" stroke-width="5"/>`:'')+`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PH_COL[i]}" stroke-width="3"/>`;
@@ -19,7 +19,7 @@ mains3:{
   terms:[{x:132,y:24},{x:132,y:52},{x:132,y:80},{x:132,y:108},{x:132,y:136}],
   termsDesc:['L1 — фаза A (коричневый)','L2 — фаза B (чёрный)','L3 — фаза C (серый)','N — рабочий ноль (синий)','PE — защитный проводник (жёлто-зелёный)'],
   props:{lost:0},
-  info:'Трёхфазный ввод 400/230 В, 50 Гц. Между любыми двумя фазами 400 В (линейное напряжение), между фазой и нулём — 230 В (фазное). Синусоиды фаз сдвинуты на 120°, поэтому поле в двигателе вращается само. Ниже можно устроить обрыв любой фазы.',
+  info:'Трёхфазная сеть 400/230 В, 50 Гц. Между любыми двумя фазами 400 В, между фазой и нулём 230 В. Синусоиды фаз сдвинуты на 120°, поэтому поле в двигателе вращается само. Здесь можно оборвать любую фазу.',
   draw(c,s){
     const lost=+((c.props&&c.props.lost)||0);
     return `${BOX(132,160,lost?'#ef4444':'#a16207')}
@@ -37,7 +37,7 @@ breaker3:{
   terms:[{x:0,y:24},{x:0,y:52},{x:0,y:80},{x:132,y:24},{x:132,y:52},{x:132,y:80}],
   termsDesc:['1 — вход L1','3 — вход L2','5 — вход L3','2 — выход L1','4 — выход L2','6 — выход L3'],
   props:{In:16},fields:[['In','Номинальный ток, А',1,125]],
-  info:'Трёхполюсный автомат (QF), характеристика C. Рычаги трёх полюсов связаны: перегрузка или КЗ в любой фазе отключает все три сразу. Три отдельных однополюсных автомата для двигателя не годятся — он останется на двух фазах. Двойной клик — взвести.',
+  info:'Рычаги трёх полюсов связаны: перегрузка или КЗ в любой фазе отключает все три сразу. Три отдельных автомата для двигателя не годятся, он может остаться на двух фазах. Двойной клик взводит.',
   draw(c,s){
     const ok=c.on&&!c.tripped,col=c.tripped?'#ef4444':(ok?'#22c55e':'#94a3b8'),In=+((c.props&&c.props.In)||16);
     return `${BOX(132,104,col)}
@@ -51,7 +51,7 @@ thermal3:{
   terms:[{x:62,y:0},{x:92,y:0},{x:122,y:0},{x:62,y:100},{x:92,y:100},{x:122,y:100},{x:0,y:30},{x:0,y:68}],
   termsDesc:['Вход 1L1 (от пускателя 2T1)','Вход 3L2 (от пускателя 4T2)','Вход 5L3 (от пускателя 6T3)','Выход 2T1 (к двигателю)','Выход 4T2 (к двигателю)','Выход 6T3 (к двигателю)','Контакт 95 (NC)','Контакт 96 (NC)'],
   props:{Iset:4},fields:[['Iset','Уставка тока, А',0.1,100]],
-  info:'Тепловое реле (KK) с тремя нагревателями — по одному на фазу. Уставку выставляют по номинальному току двигателя с таблички. Реле не разрывает силовую цепь само: контакт 95–96 обесточивает катушку пускателя. Обрыв фазы реле тоже чувствует: ток в двух оставшихся растёт. Двойной клик — сброс.',
+  info:'Три нагревателя, по одному на фазу. Уставку ставят по току с таблички двигателя. Силовую цепь реле само не разрывает: контакт 95–96 обесточивает катушку пускателя. Обрыв фазы оно тоже замечает, потому что ток в двух других растёт. Двойной клик сбрасывает реле.',
   draw(c,s){
     const t=c.tripped;
     return `<rect x="2" y="6" width="180" height="88" rx="8" fill="#111a2c" stroke="${t?'#ef4444':'#1e2a44'}" stroke-width="1.5"/>
@@ -70,7 +70,7 @@ motor3:{
   terms:[{x:62,y:0},{x:92,y:0},{x:122,y:0},{x:62,y:132},{x:92,y:132},{x:122,y:132},{x:0,y:96}],
   termsDesc:['U1 — начало обмотки 1','V1 — начало обмотки 2','W1 — начало обмотки 3','U2 — конец обмотки 1','V2 — конец обмотки 2','W2 — конец обмотки 3','PE — корпус двигателя'],
   props:{P:1.5,Uw:230,conn:'Y'},fields:[['P','Мощность на валу, кВт',0.1,55]],
-  info:'Трёхфазный асинхронный двигатель. Чтобы он крутился в другую сторону, меняют местами любые две фазы. Схему обмоток выбирают по табличке: «Δ/Y 230/400» в сети 400 В включают только звездой, «400/690» — треугольником.',
+  info:'Чтобы двигатель крутился в другую сторону, меняют местами любые две фазы. Схему обмоток выбирают по табличке. «Δ/Y 230/400» в сети 400 В включают только звездой, «400/690» треугольником.',
   draw(c,s){
     const p=c.props||{},m=s.motor3&&s.motor3[c.id],run=s.motors&&s.motors.has(c.id),burnt=c.blown,bad=m&&(m.st==='locked'||m.st==='sph');
     const col=burnt?'#ef4444':(bad?'#f97316':(run?'#22c55e':'#e2e8f0')),y=112;
@@ -80,7 +80,7 @@ motor3:{
     ${[62,92,122].map((x,i)=>`<line class="lead" x1="${x}" y1="0" x2="${x}" y2="${i===1?22:32}" stroke-width="3"/><line class="lead" x1="${x}" y1="${i===1?98:90}" x2="${x}" y2="132" stroke-width="2.4"/>
       <text x="${x-13}" y="17" fill="#94a3b8" font-size="8" font-weight="800">${'UVW'[i]}1</text><text x="${x-13}" y="123" fill="#94a3b8" font-size="8" font-weight="800">${'UVW'[i]}2</text>`).join('')}
     <circle cx="92" cy="60" r="38" fill="#0b1220" stroke="${col}" stroke-width="3"/>
-    <text x="92" y="60" text-anchor="middle" fill="${col}" font-size="21" font-weight="800">${burnt?'✖':'M'}</text><text x="92" y="78" text-anchor="middle" fill="${col}" font-size="12" font-weight="800">3~</text>
+    <text x="92" y="60" text-anchor="middle" fill="${col}" font-size="21" font-weight="800">${burnt?'':'M'}</text><text x="92" y="78" text-anchor="middle" fill="${col}" font-size="12" font-weight="800">3~</text>
     ${jump}
     <line x1="0" y1="96" x2="58" y2="96" stroke="#22c55e" stroke-width="2.6" stroke-dasharray="6 4"/><text x="12" y="90" fill="#4ade80" font-size="9" font-weight="800">PE</text>
     <text x="28" y="50" text-anchor="middle" fill="#f59e0b" font-size="17" font-weight="800">${p.conn==='Y'?'Y':(p.conn==='D'?'Δ':'—')}</text>
@@ -91,7 +91,7 @@ motor3:{
     ${p.fault?'<path d="M146 78 l-7 12 h8 l-6 11" stroke="#ef4444" stroke-width="2.6" fill="none"/>':''}`;}
 }
 });
-DEFS.motor.info+=' От батареи он меняет направление при смене полярности, а от сети ~230 В — нет: сколько ни меняй L и N местами, крутится в ту же сторону.';
+DEFS.motor.info+=' Поменяешь полярность батареи, и он закрутится в другую сторону. А от сети 230 В всегда крутится в одну, как ни меняй L и N.';
 
 /* both «QF» types (and СТОП / ПУСК) share one numbering */
 relabel=function(){const cnt={};state.comps.forEach(c=>{const k=DEFS[c.type].code;cnt[k]=(cnt[k]||0)+1;c.label=k+cnt[k];});};
@@ -126,7 +126,7 @@ function burnMotors3(res,m3){
     const why=m.st==='locked'?'нет одной фазы: ротор стоит и гудит, обмотки под пусковым током'
       :(m.st==='sph'?'двигатель остался на двух фазах'
       :(m.U>1.2*r.Uw?`обмотки рассчитаны на ${r.Uw} В, а получили ${Math.round(m.U)} В — нужна «звезда», а не «треугольник»`:'сильный перекос фаз'));
-    out.push({type:'error',text:`💥 ${c.label} сгорел: ${why}. Ток обмотки ${fmt(m.I)} А при норме ${fmt(r.Iw)} А, и ничто не отключило двигатель. Нужно тепловое реле с уставкой ${fmt(r.Iline)} А и контактом 95–96 в цепи катушки.`});
+    out.push({type:'error',text:`${c.label} сгорел: ${why}. Ток обмотки ${fmt(m.I)} А при норме ${fmt(r.Iw)} А, и ничто не отключило двигатель. Нужно тепловое реле с уставкой ${fmt(r.Iline)} А и контактом 95–96 в цепи катушки.`});
   });
   return out;
 }
@@ -139,26 +139,26 @@ function lineCurrents3(c,res){
 }
 function phaseCurrents(res){
   const c=state.comps.find(c=>c.type==='mains3');
-  return [0,1,2].map(i=>{const b=res.battRes.find(x=>x.id===c.id&&x.pole===i);return b?fmt(b.current):'нет';}).join(' / ');
+  return [0,1,2].map(i=>{const b=res.battRes.find(x=>x.id===c.id&&x.pole===i);return`L${i+1} ${b?fmt(b.current)+' А':'нет'}`;}).join(', ');
 }
 function phase3Messages(res,m3,msgs){
   const lost=state.comps.find(c=>c.type==='mains3'&&+c.props.lost);
-  if(lost)msgs.unshift({type:'warn',text:`⚠️ На вводе ${lost.label} оборвана фаза L${lost.props.lost}.`});
+  if(lost)msgs.unshift({type:'warn',text:`На вводе ${lost.label} оборвана фаза L${lost.props.lost}.`});
   state.comps.forEach(c=>{
     if(c.type==='motor3'&&m3[c.id]&&!c.blown){
-      const m=m3[c.id],I=lineCurrents3(c,res).map(fmt).join(' / ');
+      const m=m3[c.id],I=lineCurrents3(c,res).map(fmt).join(', ');
       if(m.st==='run'){
         const weak=m.U<0.8*motor3Rated(c).Uw;
-        msgs.push({type:'info',text:`⚙️ ${c.label}: крутится ${m.dir>0?'↻ вперёд':'↺ назад'}, на обмотке ${Math.round(m.U)} В, токи фаз ${I} А${weak?'. Обмотки недополучают напряжение: момент втрое меньше — так двигатель только запускают':''}`});
-      }else if(m.st!=='stop')msgs.unshift({type:'warn',text:`⚠️ ${c.label}: ${m.st==='locked'?'гудит, но не крутится — нет одной фазы':(m.st==='sph'?'работает на двух фазах, токи выросли':'перекос фаз')}. Токи ${I} А`});
+        msgs.push({type:'info',text:`${c.label}: крутится ${m.dir>0?'↻ вперёд':'↺ назад'}, на обмотке ${Math.round(m.U)} В, токи фаз ${I} А${weak?'. Обмотки недополучают напряжение: момент втрое меньше — так двигатель только запускают':''}`});
+      }else if(m.st!=='stop')msgs.unshift({type:'warn',text:`${c.label}: ${m.st==='locked'?'гудит, но не крутится — нет одной фазы':(m.st==='sph'?'работает на двух фазах, токи выросли':'перекос фаз')}. Токи ${I} А`});
     }
     if(c.type==='contactor'){
       const e=res.elemRes.find(x=>x.id===c.id&&x.kind==='coil'),U=+c.props.U||230;
-      if(e&&Math.abs(e.voltage)>1.2*U)msgs.push({type:'warn',text:`🔥 Катушка ${c.label} на ${U} В получила ${Math.round(Math.abs(e.voltage))} В — в жизни она сгорит. Подключи её между фазой и N или поставь катушку на 400 В.`});
+      if(e&&Math.abs(e.voltage)>1.2*U)msgs.push({type:'warn',text:`Катушка ${c.label} на ${U} В получила ${Math.round(Math.abs(e.voltage))} В — в жизни она сгорит. Подключи её между фазой и N или поставь катушку на 400 В.`});
     }
     if(c.type==='lamp'&&state.comps.some(x=>x.type==='mains3')){
       const e=res.elemRes.find(x=>x.id===c.id);
-      if(e&&e.voltage>253)msgs.push({type:'error',text:`🔥 На лампе ${c.label} ${Math.round(e.voltage)} В вместо 230 — так при обрыве нуля сгорает техника в квартирах.`});
+      if(e&&e.voltage>253)msgs.push({type:'error',text:`На лампе ${c.label} ${Math.round(e.voltage)} В вместо 230 — так при обрыве нуля сгорает техника в квартирах.`});
     }
   });
 }
@@ -211,14 +211,17 @@ function termDir(c,i){
   return[Math.round(x*Math.cos(r)-y*Math.sin(r)),Math.round(x*Math.sin(r)+y*Math.cos(r))];
 }
 let routeCache={key:'',paths:{}};
+/* the place of a part that wires go around; a view with bigger pictures replaces both */
+let routeBox=c=>{const d=DEFS[c.type],cx=c.x+d.w/2,cy=c.y+d.h/2,q=(c.rot||0)%180!==0,w=(q?d.h:d.w)/2-3,h=(q?d.w:d.h)/2-3;return[cx-w,cy-h,cx+w,cy+h];};
+let routeTag=()=>'',routeField=()=>[4,4,1396,716];
 /* Every wire picks the cheapest of a set of right-angled paths: going under an apparatus or
    along a wire of another net costs a lot, bends and length a little. */
 function routeWires(){
-  const key=JSON.stringify([state.comps.map(c=>[c.id,c.type,c.x,c.y,c.rot]),state.wires.map(w=>[w.id,w.a,w.b])]);
+  const key=routeTag()+JSON.stringify([state.comps.map(c=>[c.id,c.type,c.x,c.y,c.rot]),state.wires.map(w=>[w.id,w.a,w.b])]);
   if(routeCache.key===key)return routeCache.paths;
   const parent={},find=k=>{if(!(k in parent))parent[k]=k;while(parent[k]!==k){parent[k]=parent[parent[k]];k=parent[k];}return k;};
   const K=e=>e.c+'#'+e.t;state.wires.forEach(w=>{const a=find(K(w.a)),b=find(K(w.b));if(a!==b)parent[a]=b;});
-  const boxes=state.comps.map(c=>{const d=DEFS[c.type],cx=c.x+d.w/2,cy=c.y+d.h/2,q=(c.rot||0)%180!==0,w=(q?d.h:d.w)/2-3,h=(q?d.w:d.h)/2-3;return[cx-w,cy-h,cx+w,cy+h];});
+  const boxes=state.comps.map(routeBox),F=routeField();
   const careful=!state.drag&&state.wires.length<=80,used=[],paths={},G=9;
   const lx=[],ly=[];boxes.forEach(b=>{lx.push(b[0]-15,b[2]+15);ly.push(b[1]-15,b[3]+20);});
   // short wires first: they have the least freedom
@@ -233,10 +236,11 @@ function routeWires(){
         const hor=Math.abs(y1-y2)<0.5,dir=hor?Math.sign(x2-x1):2*Math.sign(y2-y1);
         if(pd!==null&&pd!==dir)bends+=pd===-dir?20:1;pd=dir;s+=len;
         const ax=Math.min(x1,x2),bx=Math.max(x1,x2),ay=Math.min(y1,y2),by=Math.max(y1,y2);
-        if(ax<4||ay<4||bx>1396||by>716)s+=900;
+        if(ax<F[0]||ay<F[1]||bx>F[2]||by>F[3])s+=900;
         for(const r of boxes)if(bx>r[0]&&ax<r[2]&&by>r[1]&&ay<r[3])s+=1500;
         if(careful)for(const u of used){
-          if(u.net===net||u.hor!==hor)continue;
+          if(u.net===net)continue;
+          if(u.hor!==hor){if(u.c>(hor?ax:ay)&&u.c<(hor?bx:by)&&(hor?y1:x1)>u.lo&&(hor?y1:x1)<u.hi)s+=45;continue;}   // a crossing is worse than a small detour
           const gap=Math.abs(hor?u.c-y1:u.c-x1);if(gap>=6)continue;
           if(Math.min(u.hi,hor?bx:by)-Math.max(u.lo,hor?ax:ay)>4)s+=500;
         }
@@ -278,14 +282,14 @@ explainComp=function(c){
   if(c.type==='motor3'){
     const r=motor3Rated(c),m=on&&simOut.motor3&&simOut.motor3[c.id];
     h=`<b>Табличка:</b> ${c.props.P} кВт, Δ/Y ${+c.props.Uw===400?'400/690':'230/400'} В<br>Номинальный ток линии: <b>${fmt(r.Iline)} А</b> — такую уставку ставят на тепловом реле`;
-    if(m&&!c.blown)h+=`<br>На обмотке: <b>${Math.round(m.U)} В</b> из ${r.Uw} В<br>Токи фаз: <b>${lineCurrents3(c,lastRes).map(fmt).join(' / ')} А</b>`;
+    if(m&&!c.blown)h+=`<br>На обмотке: <b>${Math.round(m.U)} В</b> из ${r.Uw} В<br>Токи фаз: <b>${lineCurrents3(c,lastRes).map(fmt).join(', ')} А</b>`;
   }else if(!on)return'';
   else if(c.type==='mains3'){
-    const b=[0,1,2].map(i=>{const x=lastRes.battRes.find(b=>b.id===c.id&&b.pole===i);return x?fmt(x.current):'нет';}),n=es.find(e=>e.kind==='pen');
-    h=`<b>Токи фаз L1 / L2 / L3:</b><br>${b.join(' / ')} А${n&&n.current>0.01?`<br>Ток в PE: <b>${fmt(n.current)} А</b>`:''}`;
+    const b=[0,1,2].map(i=>{const x=lastRes.battRes.find(b=>b.id===c.id&&b.pole===i);return x?fmt(x.current)+' А':'нет';}),n=es.find(e=>e.kind==='pen');
+    h=`Токи фаз<br>${b.map((v,i)=>`L${i+1} <b>${v}</b>`).join('<br>')}${n&&n.current>0.01?`<br>Ток в PE: <b>${fmt(n.current)} А</b>`:''}`;
   }else{
     const I=es.map(e=>fmt(Math.abs(e.current)));
-    h=`<b>Токи полюсов:</b> ${I.length?I.join(' / ')+' А':'отключён'}<br>${c.type==='breaker3'?`Перегрузка: > ${fmt(1.45*(+c.props.In||16))} А · КЗ: > ${5*(+c.props.In||16)} А`:`Срабатывание: > ${fmt(1.2*(+c.props.Iset||4))} А<br>Контакт 95–96: <b>${c.tripped?'РАЗОМКНУТ':'замкнут'}</b>`}`;
+    h=`<b>Токи полюсов:</b> ${I.length?I.join(', ')+' А':'отключён'}<br>${c.type==='breaker3'?`Перегрузка: > ${fmt(1.45*(+c.props.In||16))} А<br>КЗ: > ${5*(+c.props.In||16)} А`:`Срабатывание: > ${fmt(1.2*(+c.props.Iset||4))} А<br>Контакт 95–96: <b>${c.tripped?'РАЗОМКНУТ':'замкнут'}</b>`}`;
   }
   return h?`<div class="insp-math">${h}</div>`:'';
 };
@@ -296,21 +300,21 @@ renderInspector=function(){
   const box=document.querySelector('#inspector .insp-btns');if(!box)return;
   const btn=(k,v,t,cls)=>`<button class="ib ${cls||(String(c.props[k])===String(v)?'accent':'')}" onclick="setProp3('${c.id}','${k}',${typeof v==='number'?v:`'${v}'`})">${t}</button>`;
   let h='';
-  if(c.type==='mains3')h=+c.props.lost?btn('lost',0,`🔧 Восстановить фазу L${c.props.lost}`,'green'):[1,2,3].map(i=>btn('lost',i,`✂️ Оборвать фазу L${i}`)).join('');
-  if(c.type==='breaker3')h=`<button class="ib ${c.tripped?'red':(c.on?'green':'')}" onclick="toggleComp('${c.id}')">${c.tripped?'⚠️ Сработал — взвести':(c.on?'✅ Включён — отключить':'⭘ Отключён — включить')}</button>`;
-  if(c.type==='thermal3'&&c.tripped)h=`<button class="ib red" onclick="toggleComp('${c.id}')">🔄 Reset — сбросить реле</button>`;
-  if(c.type==='motor3')h=(c.blown?`<button class="ib red" onclick="toggleComp('${c.id}')">🔄 Перемотать сгоревший двигатель</button>`:'')
+  if(c.type==='mains3')h=+c.props.lost?btn('lost',0,`Восстановить фазу L${c.props.lost}`,'green'):[1,2,3].map(i=>btn('lost',i,`Оборвать фазу L${i}`)).join('');
+  if(c.type==='breaker3')h=`<button class="ib ${c.tripped?'red':(c.on?'green':'')}" onclick="toggleComp('${c.id}')">${c.tripped?'Сработал — взвести':(c.on?'Включён — отключить':'Отключён — включить')}</button>`;
+  if(c.type==='thermal3'&&c.tripped)h=`<button class="ib red" onclick="toggleComp('${c.id}')">Reset — сбросить реле</button>`;
+  if(c.type==='motor3')h=(c.blown?`<button class="ib red" onclick="toggleComp('${c.id}')">Перемотать сгоревший двигатель</button>`:'')
     +btn('conn','Y','Y Перемычки «звезда»')+btn('conn','D','Δ Перемычки «треугольник»')+btn('conn','X','— Снять перемычки')
-    +(+c.props.Uw===400?btn('Uw',230,'🏷 Табличка 400/690 — сменить на 230/400',' '):btn('Uw',400,'🏷 Табличка 230/400 — сменить на 400/690',' '))
-    +(c.props.fault?btn('fault',0,'⚡ Пробой на корпус — убрать','red'):btn('fault',1,'⚡ Устроить пробой на корпус',' '));
+    +(+c.props.Uw===400?btn('Uw',230,'Табличка 400/690 — сменить на 230/400',' '):btn('Uw',400,'Табличка 230/400 — сменить на 400/690',' '))
+    +(c.props.fault?btn('fault',0,'Пробой на корпус — убрать','red'):btn('fault',1,'Устроить пробой на корпус',' '));
   box.insertAdjacentHTML('afterbegin',h);
 };
 const _toggle3=toggleComp;
 toggleComp=function(id){
   const c=compById(id);if(!c)return;
   if(c.type==='breaker3'){if(c.tripped){c.tripped=false;c.tripWhy='';c.on=true;}else c.on=!c.on;}
-  else if(c.type==='thermal3'){if(!c.tripped){toast('Тепловое реле не сработало — сбрасывать нечего');return;}c.tripped=false;toast('🔄 Тепловое реле сброшено (Reset)');}
-  else if(c.type==='motor3'&&c.blown){c.blown=false;toast('Двигатель перемотан ✓ Сначала устрани причину');}
+  else if(c.type==='thermal3'){if(!c.tripped){toast('Тепловое реле не срабатывало, сбрасывать нечего');return;}c.tripped=false;toast('Тепловое реле сброшено (Reset)');}
+  else if(c.type==='motor3'&&c.blown){c.blown=false;toast('Двигатель перемотан. Устрани причину, иначе сгорит снова');}
   else return _toggle3(id);
   saveCircuit();if(simOut)runSim();else render();
   if(currentViewMode==='3d')update3DWorkbench();
@@ -323,7 +327,7 @@ buildFormulas=function(res,dynamic){
   if(!state.comps.some(c=>c.type==='mains3'))return _formulas3(res,dynamic);
   if(!res||res.short||!res.battRes||res.battRes.reduce((s,b)=>s+b.current,0)<=0.008){el.innerHTML='';return;}
   const n=x=>fmt(x).replace('.','{,}'),li=(t,tex)=>`<li>${t}<div class="th-formula" data-tex="${tex}"></div></li>`;
-  let h='<div class="formula-card"><h4>📐 Три фазы: как получился результат</h4><ol>'+li('Напряжение между фазой и нулём:','U_ф=\\dfrac{U_л}{\\sqrt3}=\\dfrac{400}{1{,}73}\\approx 230\\ \\text{В}');
+  let h='<div class="formula-card"><h4>Три фазы: как получился результат</h4><ol>'+li('Напряжение между фазой и нулём:','U_ф=\\dfrac{U_л}{\\sqrt3}=\\dfrac{400}{1{,}73}\\approx 230\\ \\text{В}');
   state.comps.filter(c=>c.type==='motor3'&&!c.blown).forEach(c=>{
     const m=simOut&&simOut.motor3&&simOut.motor3[c.id];if(!m||m.st==='stop')return;
     const P=(+c.props.P||1.5)*1000,r=motor3Rated(c),Ul=c.props.conn==='D'?r.Uw:r.Uw*Math.sqrt(3);
@@ -397,7 +401,7 @@ buildReverse=function(opts){
 };
 function buildStarLamps(){
   const ms=exAdd('mains3',52,220),qf=exAdd('breaker3',273,220,{In:10}),sa=exAdd('switch',640,520);sa.on=true;
-  const hl=[265,529,1322].map((R,i)=>exAdd('lamp',624,100+i*117,{R}));
+  const hl=[265,529,1322].map((R,i)=>exAdd('lamp',624,74+i*130,{R}));
   const pv=exAdd('voltmeter',1000,334),pl=exAdd('voltmeter',351,60);
   [0,1,2].forEach(i=>{exWire(ms,i,qf,i);exWire(qf,3+i,hl[i],0);});
   exWire(hl[0],1,hl[1],1);exWire(hl[1],1,hl[2],1);exWire(hl[2],1,sa,1);exWire(sa,0,ms,3);
@@ -410,16 +414,16 @@ loadExample=function(n){
   simOut=null;lastRes=null;state.comps=[];state.wires=[];state.selected=null;$('formulaBar').innerHTML='';
   if(n===11){
     buildReverse();
-    setStatus([{type:'info',text:'📂 Реверс трёхфазного двигателя. KM1 подаёт фазы прямо (L1–U, L2–V, L3–W), KM2 меняет местами L1 и L3 — поле вращается в другую сторону. SB1 — СТОП, SB2 — ВПЕРЁД, SB3 — НАЗАД.'},
-      {type:'info',text:'🔒 Блокировка: в цепи катушки KM1 стоит NC-контакт 21–22 пускателя KM2, и наоборот. Нажми «⚡ Питание», затем ВПЕРЁД. Нажмёшь НАЗАД без СТОП — ничего не будет, и это правильно.'}]);
+    setStatus([{type:'info',text:'Нажми «Включить», затем ВПЕРЁД. Если нажать НАЗАД без СТОП, ничего не произойдёт, и это правильно: в цепи катушки KM1 стоит NC-контакт 21–22 пускателя KM2, и наоборот.'},
+      {type:'info',text:'KM1 подаёт фазы прямо (L1–U, L2–V, L3–W), а KM2 меняет местами L1 и L3, и поле вращается в другую сторону. Кнопка SB1 останавливает двигатель, SB2 пускает вперёд, SB3 назад.'}]);
   }else if(n===13){
     buildStart3();
-    setStatus([{type:'info',text:'📂 Пуск трёхфазного двигателя: ввод → автомат 3P → пускатель KM → тепловое реле KK → двигатель. Катушка KM на 230 В питается от L1 и N через 95–96, СТОП и ПУСК.'},
-      {type:'info',text:'👉 Нажми «⚡ Питание», затем ПУСК. Потом выбери ввод и оборви фазу L2 — тепловое реле остановит двигатель.'}]);
+    setStatus([{type:'info',text:'Нажми «Включить», затем ПУСК. Потом выбери ввод и оборви фазу L2: тепловое реле остановит двигатель.'},
+      {type:'info',text:'От ввода к двигателю идут автомат 3P, пускатель KM и тепловое реле KK. Катушка KM на 230 В питается от L1 и N через контакт 95–96, СТОП и ПУСК.'}]);
   }else{
     buildStarLamps();
-    setStatus([{type:'info',text:'📂 Три лампы разной мощности (200, 100 и 40 Вт) включены звездой, как три квартиры в подъезде. V1 показывает напряжение на самой слабой лампе, V2 — между фазами.'},
-      {type:'info',text:'👉 Нажми «⚡ Питание», затем двойным кликом разомкни SA1 — это обрыв нуля. Смотри, что станет с напряжением на лампах.'}]);
+    setStatus([{type:'info',text:'Нажми «Включить», затем двойным кликом разомкни SA1. Это обрыв нуля: смотри, что станет с напряжением на лампах.'},
+      {type:'info',text:'Три лампы на 200, 100 и 40 Вт включены звездой, как три квартиры в подъезде. V1 показывает напряжение на самой слабой лампе, V2 между фазами.'}]);
   }
   relabel();saveCircuit();render();
   if(currentViewMode==='3d')update3DWorkbench();
@@ -442,36 +446,36 @@ function reverseDirs(){
   return dirs;
 }
 Object.assign(LABS.find(l=>l.id==='l17'),{
-  d:'Трёхфазный двигатель и два пускателя: KM1 — вперёд, KM2 — назад (меняет местами две фазы). Самоподхват у каждого и блокировка контактами 21–22. Проверка сама нажмёт обе кнопки.',
+  d:'Трёхфазный двигатель и два пускателя. KM1 крутит вперёд, KM2 меняет местами две фазы и крутит назад. Самоподхват у каждого и блокировка контактами 21–22. Проверка сама нажмёт обе кнопки.',
   check:x=>{if(!interlockWired())return false;const d=reverseDirs();return d.includes(1)&&d.includes(-1);}
 });
 LABS.push(
-{id:'l20',icon:'🔺',t:'Задание 20. Линейное и фазное напряжение',d:'Возьми трёхфазный ввод и два вольтметра. Один покажи 400 В (между фазами), другой — 230 В (между фазой и нулём).',
+{id:'l20',icon:'',t:'Задание 20. Линейное и фазное напряжение',d:'Возьми трёхфазный ввод и два вольтметра. Один включи между фазами, он покажет 400 В. Другой между фазой и нулём, на нём будет 230 В.',
  check:x=>{const v=Object.values((x.sim&&x.sim.readV)||{}).map(Number);return x.comps.some(c=>c.type==='mains3')&&v.some(u=>u>380&&u<420)&&v.some(u=>u>215&&u<245);}},
-{id:'l21',icon:'⚙️',t:'Задание 21. Пуск трёхфазного двигателя',d:'Автомат 3P, пускатель, тепловое реле на три фазы, СТОП и ПУСК с самоподхватом. Двигатель работает после отпускания кнопки.',ex:13,
+{id:'l21',icon:'',t:'Задание 21. Пуск трёхфазного двигателя',d:'Автомат 3P, пускатель, тепловое реле на три фазы, СТОП и ПУСК с самоподхватом. Двигатель работает после отпускания кнопки.',ex:13,
  check:x=>m3Running(x)&&handsOff(x)&&x.comps.some(c=>c.type==='contactor')&&x.comps.some(c=>c.type==='thermal3')},
-{id:'l22',icon:'✂️',t:'Задание 22. Обрыв фазы',d:'Запусти двигатель, затем выбери ввод и оборви L2 или L3. Тепловое реле должно остановить двигатель раньше, чем он сгорит.',ex:13,
+{id:'l22',icon:'',t:'Задание 22. Обрыв фазы',d:'Запусти двигатель, затем выбери ввод и оборви L2 или L3. Тепловое реле должно остановить двигатель раньше, чем он сгорит.',ex:13,
  check:x=>x.comps.some(c=>c.type==='mains3'&&+c.props.lost)&&x.comps.some(c=>c.type==='thermal3'&&c.tripped)&&x.comps.some(c=>c.type==='motor3'&&!c.blown)},
 {id:'l23',icon:'Δ',t:'Задание 23. Звезда или треугольник',d:'Поставь двигателю табличку 400/690 и подбери перемычки, чтобы в сети 400 В он работал на полном напряжении обмоток.',ex:13,
  check:x=>x.sim&&!x.sim.short&&x.comps.some(c=>{const m=c.type==='motor3'&&+c.props.Uw===400&&!c.blown&&x.sim.motor3&&x.sim.motor3[c.id];return m&&m.st==='run'&&m.U>380;})}
 );
 Object.assign(FAULTS.find(f=>f.id==='f8'),{
-  d:'Работает «вперёд», но если нажать «назад», не нажав СТОП, — включатся оба пускателя и через их контакты замкнутся две фазы: КЗ на 400 В.'
+  d:'Вперёд работает. Но если нажать «назад» без СТОП, включатся оба пускателя, и через их контакты замкнутся две фазы. Это КЗ на 400 В.'
 });
 FAULTS.push(
 {id:'f10',icon:'Δ',t:'Двигатель 230/400 собран треугольником',d:'В сети 400 В обмотки на 230 В получают почти вдвое больше напряжения. Тепловое реле отключает двигатель сразу после пуска.',fix:'Выбери двигатель и поставь перемычки «звезда», затем сбрось тепловое реле.',
  build(){buildStart3({conn:'D'});},
  check(x){return m3Running(x)&&handsOff(x)&&x.comps.some(c=>c.type==='motor3'&&c.props.conn==='Y'&&+c.props.Uw===230);}},
-{id:'f11',icon:'🔇',t:'Двигатель гудит и не крутится',d:'После нажатия ПУСК двигатель гудит, и через несколько секунд срабатывает тепловое реле.',fix:'До двигателя доходят только две фазы: соедини 4T2 пускателя с входом 3L2 теплового реле и сбрось реле.',
+{id:'f11',icon:'',t:'Двигатель гудит и не крутится',d:'После нажатия ПУСК двигатель гудит, и через несколько секунд срабатывает тепловое реле.',fix:'До двигателя доходят только две фазы: соедини 4T2 пускателя с входом 3L2 теплового реле и сбрось реле.',
  build(){buildStart3({cut:true});},
  check(x){return m3Running(x)&&handsOff(x);}},
-{id:'f12',icon:'🔄',t:'Кнопка «назад» крутит вперёд',d:'Оба пускателя включаются, блокировка есть, но двигатель всегда крутится в одну сторону.',fix:'KM2 подаёт фазы в том же порядке, что KM1. Поменяй местами два любых провода на выходе KM2: 2T1 и 6T3.',
+{id:'f12',icon:'',t:'Кнопка «назад» крутит вперёд',d:'Оба пускателя включаются, блокировка есть, но двигатель всегда крутится в одну сторону.',fix:'KM2 подаёт фазы в том же порядке, что KM1. Поменяй местами два любых провода на выходе KM2: 2T1 и 6T3.',
  build(){buildReverse({noSwap:true});},
  check(x){if(!interlockWired())return false;const d=reverseDirs();return d.includes(1)&&d.includes(-1);}}
 );
 
 /* ================= THEORY & QUIZ ================= */
-THEORY.push({sec:'Трёхфазная сеть',icon:'🔺',sub:'400/230 В, звезда и треугольник, реверс',items:[
+THEORY.push({sec:'Трёхфазная сеть',icon:'',sub:'400/230 В, звезда и треугольник, реверс',items:[
  {t:'Линейное и фазное напряжение',f:'$$U_л=\\sqrt3\\,U_ф,\\qquad U_ф=\\dfrac{400}{\\sqrt3}\\approx 230\\ \\text{В}$$',x:'Между двумя фазами 400 В, между фазой и нулём 230 В. Поэтому однофазную розетку и трёхфазный станок питает одна и та же сеть.'},
  {t:'Звезда (Y)',f:'$$U_{обм}=\\dfrac{U_л}{\\sqrt3},\\qquad I_л=I_{обм}$$',x:'Концы обмоток U2, V2, W2 соединены в одну точку. Двигатель с табличкой «Δ/Y 230/400» в сети 400 В включают только так.'},
  {t:'Треугольник (Δ)',f:'$$U_{обм}=U_л,\\qquad I_л=\\sqrt3\\,I_{обм}$$',x:'Конец одной обмотки соединён с началом другой. Подходит двигателям «400/690». При переключении с Y на Δ ток линии растёт в 3 раза.'},

@@ -353,11 +353,11 @@ function scopeMeasure(vals){
 /* ================= SIM RUNNER ================= */
 const KIND_NAMES={
   switch:'выключатель',button:'кнопка',breaker:'автомат',
-  relaycontact:'контакт реле (катушка обесточена)',
-  contactorcontact:'контакт пускателя (катушка обесточена)',
-  capacitor:'конденсатор (блокирует постоянный ток)',
-  diode:'диод (закрыт)',led:'светодиод (закрыт)',fuse:'предохранитель',
-  rcd:'УЗО отключено',thermalnc:'контакт 95–96 теплового реле (сработало)',wallswitch:'выключатель',
+  relaycontact:'контакт реле, катушка обесточена',
+  contactorcontact:'контакт пускателя, катушка обесточена',
+  capacitor:'конденсатор не пропускает постоянный ток',
+  diode:'диод закрыт',led:'светодиод закрыт',fuse:'предохранитель',
+  rcd:'УЗО отключено',thermalnc:'сработал контакт 95–96 теплового реле',wallswitch:'выключатель',
   button_nc:'кнопка СТОП нажата',ledblown:'светодиод сгорел',
   phaselost:'обрыв фазы на вводе',motor3burnt:'обмотка двигателя сгорела'
 };
@@ -377,7 +377,7 @@ function tripOnShort(res){
   return hit.map(({c,I})=>{
     if(c.type==='fuse')c.blown=true;else{c.tripped=true;c.on=false;c.tripWhy='kz';}
     const rest=list.filter(x=>!hit.includes(x)).map(x=>x.c.label);
-    return{type:'warn',text:`🛡 ${c.label}: через него шёл ток КЗ ${fmt(I)} А — ${c.type==='fuse'?'вставка сгорела':'автомат отключил линию'}.${rest.length?' Не сработали: '+rest.join(', ')+'.':''}`};
+    return{type:'warn',text:`${c.label}: через него шёл ток КЗ ${fmt(I)} А — ${c.type==='fuse'?'вставка сгорела':'автомат отключил линию'}.${rest.length?' Не сработали: '+rest.join(', ')+'.':''}`};
   });
 }
 
@@ -397,28 +397,28 @@ function checkProtection(res,m3){
     if(isQF(c)&&out.length)break;
     if(c.type==='breaker'&&c.on&&!c.tripped){
       const I=cur(c.id,'breaker'),In=+c.props.In||16;
-      if(I>5*In){c.tripped=true;c.on=false;c.tripWhy='kz';out.push({type:'error',text:`⚡ ${c.label}: ток ${fmt(I)} А больше 5·Iн (${5*In} А) — мгновенно сработал электромагнитный расцепитель (КЗ).`});}
-      else if(I>1.45*In){c.tripped=true;c.on=false;c.tripWhy='over';out.push({type:'warn',text:`🔥 ${c.label}: ток ${fmt(I)} А больше 1,45·Iн (${fmt(1.45*In)} А) — нагрелся биметалл, сработал тепловой расцепитель (перегрузка). Проверь сечение провода и нагрузку.`});}
+      if(I>5*In){c.tripped=true;c.on=false;c.tripWhy='kz';out.push({type:'error',text:`${c.label}: ток ${fmt(I)} А больше 5·Iн (${5*In} А) — мгновенно сработал электромагнитный расцепитель (КЗ).`});}
+      else if(I>1.45*In){c.tripped=true;c.on=false;c.tripWhy='over';out.push({type:'warn',text:`${c.label}: ток ${fmt(I)} А больше 1,45·Iн (${fmt(1.45*In)} А) — нагрелся биметалл, сработал тепловой расцепитель (перегрузка). Проверь сечение провода и нагрузку.`});}
     }
     if(c.type==='breaker3'&&c.on&&!c.tripped){
       const I=Math.max(0,...(byId[c.id]||[]).map(e=>Math.abs(e.current))),In=+c.props.In||16;
-      if(I>5*In||I>1.45*In){const kz=I>5*In;c.tripped=true;c.on=false;c.tripWhy=kz?'kz':'over';out.push({type:kz?'error':'warn',text:`${kz?'⚡':'🔥'} ${c.label}: ток ${fmt(I)} А больше ${kz?'5':'1,45'}·Iн — ${kz?'сработал электромагнитный':'сработал тепловой'} расцепитель, отключились все три фазы сразу.`});}
+      if(I>5*In||I>1.45*In){const kz=I>5*In;c.tripped=true;c.on=false;c.tripWhy=kz?'kz':'over';out.push({type:kz?'error':'warn',text:`${c.label}: ток ${fmt(I)} А больше ${kz?'5':'1,45'}·Iн — ${kz?'сработал электромагнитный':'сработал тепловой'} расцепитель, отключились все три фазы сразу.`});}
     }
     if(c.type==='thermal3'&&!c.tripped&&!instant){
       const p=(byId[c.id]||[]).filter(e=>e.kind==='thermal3').map(e=>Math.abs(e.current)),I=Math.max(0,...p),Is=+c.props.Iset||4;
-      if(I>1.2*Is){c.tripped=true;out.push({type:'warn',text:`🌡 ${c.label} (тепловое реле): ток по фазам ${p.map(fmt).join(' / ')} А, а уставка ${fmt(Is)} А. Разомкнулся контакт 95–96.`});}
+      if(I>1.2*Is){c.tripped=true;out.push({type:'warn',text:`${c.label} (тепловое реле): ток по фазам ${p.map(fmt).join(', ')} А, а уставка ${fmt(Is)} А. Разомкнулся контакт 95–96.`});}
     }
     if(c.type==='rcd'&&c.on&&!c.tripped){
       const d=Math.abs(cur(c.id,'rcdL')-cur(c.id,'rcdN')),lim=(+c.props.Idn||30)/1000;
-      if(d>lim){c.tripped=true;c.on=false;out.push({type:'success',text:`🛡 ${c.label} (УЗО): в фазе и нуле разный ток — утечка ${d>=1?fmt(d)+' А':Math.round(d*1000)+' мА'} > ${+c.props.Idn||30} мА. УЗО отключило линию за 0,03 с.`});}
+      if(d>lim){c.tripped=true;c.on=false;out.push({type:'success',text:`${c.label} (УЗО): в фазе и нуле разный ток — утечка ${d>=1?fmt(d)+' А':Math.round(d*1000)+' мА'} > ${+c.props.Idn||30} мА. УЗО отключило линию за 0,03 с.`});}
     }
     if(c.type==='thermal'&&!c.tripped){
       const I=cur(c.id,'thermal'),Is=+c.props.Iset||4;
-      if(I>1.2*Is){c.tripped=true;out.push({type:'warn',text:`🌡 ${c.label} (тепловое реле): ток двигателя ${fmt(I)} А больше 1,2 × уставки (${fmt(1.2*Is)} А). Разомкнулся контакт 95–96 — катушка пускателя обесточена, двигатель остановлен.`});}
+      if(I>1.2*Is){c.tripped=true;out.push({type:'warn',text:`${c.label} (тепловое реле): ток двигателя ${fmt(I)} А больше 1,2 × уставки (${fmt(1.2*Is)} А). Разомкнулся контакт 95–96 — катушка пускателя обесточена, двигатель остановлен.`});}
     }
     if(c.type==='led'&&!c.blown){
       const d=(res.diodesInfo||[]).find(x=>x.id===c.id),I=d?(d.rms!==undefined?d.rms:Math.abs(d.current)):0;
-      if(I>0.08){c.blown=true;out.push({type:'error',text:`💥 ${c.label} сгорел: ток ${I>=1?fmt(I)+' А':Math.round(I*1000)+' мА'} при норме до 20 мА. Последовательно со светодиодом нужен резистор (R = (U − 2 В) / 0,02 А).`});}
+      if(I>0.08){c.blown=true;out.push({type:'error',text:`${c.label} сгорел: ток ${I>=1?fmt(I)+' А':Math.round(I*1000)+' мА'} при норме до 20 мА. Последовательно со светодиодом нужен резистор (R = (U − 2 В) / 0,02 А).`});}
     }
   }
   // nothing has switched an overloaded three-phase motor off: its winding burns out
@@ -428,7 +428,7 @@ function checkProtection(res,m3){
 
 function runSim(){
   if(!state.comps.length){
-    setStatus([{type:'warn',text:'⚠️ Пустая схема — добавь элементы из библиотеки слева'}]);
+    setStatus([{type:'warn',text:'На стене пусто. Возьми деталь из ящика.'}]);
     $('formulaBar').innerHTML='';return;
   }
   const dynamic=state.comps.some(c=>c.type==='acsource'||c.type==='capacitor'||c.type==='inductor'||PH3_TYPES.has(c.type));
@@ -469,7 +469,8 @@ function runSim(){
     });
     if(!dynamic&&res.diodesInfo){
       res.diodesInfo.forEach(d=>{
-        let on=diodeOn[d.id]?Math.abs(d.current)>1e-4:d.vAK>0.6;
+        // an open diode closes only when the current turns back: with «no current» as the test two diodes in series kept switching each other off
+        const on=diodeOn[d.id]?d.current>-1e-6:d.vAK>0.6;
         if(diodeOn[d.id]!==on){diodeOn[d.id]=on;stable=false;}
       });
     }
@@ -480,7 +481,7 @@ function runSim(){
   }
 
   if(!res||res.noSource){
-    setStatus([{type:'error',text:'⚠️ В схеме нет источника питания — добавь батарею, генератор или ввод сети'}]);
+    setStatus([{type:'error',text:'В схеме нет источника питания — добавь батарею, генератор или ввод сети'}]);
     $('formulaBar').innerHTML='';return;
   }
 
@@ -509,52 +510,52 @@ function runSim(){
   Object.keys(humanI).forEach(id=>{
     const I=humanI[id];if(I<=0.005)return;
     const mA=Math.round(I*1000),hasRcd=state.comps.some(c=>c.type==='rcd'&&c.on&&!c.tripped);
-    msgs.unshift({type:'error',text:`☠️ Через тело человека (${compById(id).label}) течёт ${mA} мА — ${I>0.05?'остановка сердца за секунды!':(I>0.01?'мышцы сводит, провод не отпустить!':'ощутимый удар.')} ${hasRcd?'':'Автомат такой ток не отключит (он для него в сотни раз меньше номинала) — спасает только УЗО 30 мА.'}`});
+    msgs.unshift({type:'error',text:`Через тело человека (${compById(id).label}) течёт ${mA} мА — ${I>0.05?'остановка сердца за секунды!':(I>0.01?'мышцы сводит, провод не отпустить!':'ощутимый удар.')} ${hasRcd?'':'Автомат такой ток не отключит (он для него в сотни раз меньше номинала) — спасает только УЗО 30 мА.'}`});
   });
   state.comps.filter(c=>(c.type==='socket'||c.type==='motor3')&&c.props.fault).forEach(c=>{
     const pt=c.type==='motor3'?6:2,peWired=state.wires.some(w=>(w.a.c===c.id&&w.a.t===pt)||(w.b.c===c.id&&w.b.t===pt));
-    if(!peWired)msgs.unshift({type:'error',text:`⚠️ Пробой на корпус в ${c.label}, но контакт PE никуда не подключён: металлический корпус прибора под напряжением 230 В, а защита НЕ сработает. Подключи этот контакт PE к PE ввода.`});
+    if(!peWired)msgs.unshift({type:'error',text:`Пробой на корпус в ${c.label}, но контакт PE никуда не подключён: металлический корпус прибора под напряжением 230 В, а защита НЕ сработает. Подключи этот контакт PE к PE ввода.`});
   });
 
   if(shortEver){
     if(peFaultEver){
-      msgs.push({type:'error',text:`⚡ ЗАМЫКАНИЕ НА ЗАЗЕМЛЕНИЕ (PE)! Ток утечки достиг ${shortI.toFixed(0)} А.`});
+      msgs.push({type:'error',text:`ЗАМЫКАНИЕ НА ЗАЗЕМЛЕНИЕ (PE)! Ток утечки достиг ${shortI.toFixed(0)} А.`});
       msgs.push(protection
-        ?{type:'success',text:'🛡 ЗАЩИТНОЕ ЗАЗЕМЛЕНИЕ СРАБОТАЛО: Аварийный ток отведён в землю, автомат QF мгновенно отключил линию! Корпус под безопасным потенциалом (0 В).'}
-        :{type:'warn',text:'🔥 ОПАСНОСТЬ: В цепи нет автомата защиты! Добавь выключатель QF для защиты от токов на землю.'});
+        ?{type:'success',text:'ЗАЩИТНОЕ ЗАЗЕМЛЕНИЕ СРАБОТАЛО: Аварийный ток отведён в землю, автомат QF мгновенно отключил линию! Корпус под безопасным потенциалом (0 В).'}
+        :{type:'warn',text:'ОПАСНОСТЬ: В цепи нет автомата защиты! Добавь выключатель QF для защиты от токов на землю.'});
     }else{
-      msgs.push({type:'error',text:`⚡ КОРОТКОЕ ЗАМЫКАНИЕ! Ток достиг ${shortI.toFixed(0)} А — это опасно!`});
+      msgs.push({type:'error',text:`КОРОТКОЕ ЗАМЫКАНИЕ! Ток достиг ${shortI.toFixed(0)} А — это опасно!`});
       msgs.push(protection
-        ?{type:'warn',text:'🛡 Защита сработала: автомат QF отключился / предохранитель сгорел. Устрани КЗ и сбрось защиту.'}
-        :{type:'warn',text:'🔥 На пути тока КЗ НЕТ защиты! Добавь автомат QF или предохранитель FU.'});
+        ?{type:'warn',text:'Защита сработала: автомат QF отключился / предохранитель сгорел. Устрани КЗ и сбрось защиту.'}
+        :{type:'warn',text:'На пути тока КЗ НЕТ защиты! Добавь автомат QF или предохранитель FU.'});
     }
     if(!res.short&&totalI>0.008){
       const alive=[...lit,...motors].map(id=>compById(id).label);
-      if(alive.length)msgs.push({type:'success',text:'✅ Исправные линии остались под напряжением, работают: '+alive.join(', ')+'.'});
+      if(alive.length)msgs.push({type:'success',text:'Исправные линии остались под напряжением, работают: '+alive.join(', ')+'.'});
     }
   }else if(totalI>0.008){
-    msgs.push({type:'success',text:state.comps.some(c=>c.type==='mains3')?`✅ Цепь под напряжением. Токи фаз L1 / L2 / L3: ${phaseCurrents(res)} А`:`✅ Цепь работает! Ток источника: ${fmt(totalI)} А${res.hasAC?' (действующий)':''}`});
+    msgs.push({type:'success',text:state.comps.some(c=>c.type==='mains3')?`Цепь под напряжением. Токи фаз: ${phaseCurrents(res)}`:`Цепь работает! Ток источника: ${fmt(totalI)} А${res.hasAC?' (действующий)':''}`});
     phase3Messages(res,m3,msgs);
     if(res.peCurrent>0.01){
-      msgs.push({type:'info',text:`🛡 Ток в контуре заземления PE: ${fmt(res.peCurrent)} А — потенциал выровнен с землёй (0 В)`});
+      msgs.push({type:'info',text:`Ток в контуре заземления PE: ${fmt(res.peCurrent)} А, корпус под потенциалом земли (0 В)`});
     }
-    if(lit.size)msgs.push({type:'info',text:'💡 Горят лампы: '+[...lit].map(id=>compById(id).label).join(', ')});
-    if(motors.size)msgs.push({type:'info',text:'⚙️ Вращаются двигатели: '+[...motors].map(id=>compById(id).label).join(', ')});
-    if(leds.size)msgs.push({type:'info',text:'🟢 Светятся светодиоды: '+[...leds].map(id=>compById(id).label).join(', ')});
+    if(lit.size)msgs.push({type:'info',text:'Горят лампы: '+[...lit].map(id=>compById(id).label).join(', ')});
+    if(motors.size)msgs.push({type:'info',text:'Вращаются двигатели: '+[...motors].map(id=>compById(id).label).join(', ')});
+    if(leds.size)msgs.push({type:'info',text:'Светятся светодиоды: '+[...leds].map(id=>compById(id).label).join(', ')});
     const relaysOn=Object.keys(relayOn).filter(id=>relayOn[id]).map(id=>compById(id).label);
-    if(relaysOn.length)msgs.push({type:'info',text:'🧲 Сработали: '+relaysOn.join(', ')});
-    Object.keys(readA).forEach(id=>{if(+readA[id]>0.004)msgs.push({type:'info',text:`📊 ${compById(id).label}: I = ${readA[id]} А`});});
-    Object.keys(readV).forEach(id=>{if(+readV[id]>0.05)msgs.push({type:'info',text:`📊 ${compById(id).label}: U = ${readV[id]} В`});});
+    if(relaysOn.length)msgs.push({type:'info',text:'Сработали: '+relaysOn.join(', ')});
+    Object.keys(readA).forEach(id=>{if(+readA[id]>0.004)msgs.push({type:'info',text:`${compById(id).label}: I = ${readA[id]} А`});});
+    Object.keys(readV).forEach(id=>{if(+readV[id]>0.05)msgs.push({type:'info',text:`${compById(id).label}: U = ${readV[id]} В`});});
     if(res.scopeData&&Object.keys(res.scopeData).some(id=>res.scopeData[id].vals.length>10))
-      msgs.push({type:'info',text:'📺 Осциллограф записал сигнал — кликни по нему в конструкторе'});
+      msgs.push({type:'info',text:'Осциллограф записал сигнал, он на экране прибора.'});
   }else if(state.comps.some(c=>c.type==='motor3'&&c.blown)&&!state.comps.some(c=>c.tripped)){
-    msgs.push({type:'info',text:'🔧 Двигатель сгорел. Устрани причину, затем дважды кликни по нему, чтобы перемотать, и снова нажми «⚡ Питание».'});
+    msgs.push({type:'info',text:'Двигатель сгорел. Устрани причину, затем дважды кликни по нему, чтобы перемотать, и снова нажми «Включить».'});
   }else if(tripLog.length||state.comps.some(c=>c.tripped)){
-    msgs.push({type:'info',text:'🔌 Линия отключена защитой. Устрани причину, затем взведи аппарат двойным кликом (или кнопкой в инспекторе) и снова нажми «⚡ Питание».'});
+    msgs.push({type:'info',text:'Линия отключена защитой. Устрани причину, затем взведи аппарат двойным кликом или жёлтой кнопкой рядом с ним и снова нажми «Включить».'});
   }else{
-    msgs.push({type:'error',text:'❌ ОШИБКА: цепь разомкнута — ток не течёт, схема не включилась.'});
-    if(res.openList.length)msgs.push({type:'info',text:'🔓 Разомкнуты: '+res.openList.map(o=>`${o.label} (${KIND_NAMES[o.kind]||o.kind})`).join(', ')});
-    msgs.push({type:'info',text:'💡 Проверь провода и выключатели (двойной клик).'});
+    msgs.push({type:'warn',text:'Цепь разомкнута, ток не идёт.'});
+    if(res.openList.length)msgs.push({type:'info',text:'Разомкнуты: '+res.openList.map(o=>`${o.label} (${KIND_NAMES[o.kind]||o.kind})`).join(', ')});
+    msgs.push({type:'info',text:'Проверь провода и выключатели. Двойной клик переключает деталь.'});
   }
 
   simOut={
@@ -575,11 +576,11 @@ function runSim(){
 function buildFormulas(res,dynamic){
   const el=$('formulaBar');
   if(!res||res.short||!res.battRes.length||res.battRes.reduce((s,b)=>s+Math.abs(b.current),0)<=0.008){el.innerHTML='';return;}
-  let h='<div class="formula-card"><h4>📐 Как получился результат — пошаговый расчёт</h4><ol>';
+  let h='<div class="formula-card"><h4>Как получился результат</h4><ol>';
   res.battRes.forEach(b=>{
     const comp=compById(b.id);if(!comp)return;
     if(comp.type==='acsource'){
-      h+=`<li>Генератор ${b.label}: амплитуда <span class="fm">E = ${b.E} В</span>, частота <span class="fm">f = ${b.f} Гц</span>.<br>Действующее напряжение: <span class="fm">U = E/√2 = ${b.E}/1.41 = ${fmt(b.E/Math.SQRT2)} В</span></li>`;
+      h+=`<li>Генератор ${b.label}: амплитуда <span class="fm">E = ${b.E} В</span>, частота <span class="fm">f = ${b.f} Гц</span>.<br>Действующее напряжение: <span class="fm">${frac('U = ','E','√2')}${frac(' = ',b.E,'1.41')} = ${fmt(b.E/Math.SQRT2)} В</span></li>`;
     }else{
       h+=`<li>Источник ${b.label}: <span class="fm">U = ${b.E} В</span> (Анод: отрицательный полюс, Катод: положительный полюс)</li>`;
     }
@@ -589,8 +590,8 @@ function buildFormulas(res,dynamic){
   const Itotal=Math.abs(mainSrc.current);
   if(Itotal>1e-6){
     const Req=Usrc/Itotal;
-    h+=`<li>Эквивалентное сопротивление цепи: <span class="fm">R = U/I = ${fmt(Usrc)} В / ${fmt(Itotal)} А = ${fmt(Req)} Ом</span></li>`;
-    h+=`<li>Ток цепи (закон Ома): <span class="fm">I = U/R = ${fmt(Usrc)} / ${fmt(Req)} = ${fmt(Itotal)} А</span></li>`;
+    h+=`<li>Эквивалентное сопротивление цепи: <span class="fm">${frac('R = ','U','I')}${frac(' = ',fmt(Usrc)+' В',fmt(Itotal)+' А')} = ${fmt(Req)} Ом</span></li>`;
+    h+=`<li>Ток цепи (закон Ома): <span class="fm">${frac('I = ','U','R')}${frac(' = ',fmt(Usrc),fmt(Req))} = ${fmt(Itotal)} А</span></li>`;
     res.elemRes.forEach(e=>{
       if(['lamp','motor','resistor'].includes(e.kind)&&Math.abs(e.current)>0.005){
         const c=compById(e.id);if(!c)return;const I=Math.abs(e.current),R=+c.props.R||1;
@@ -603,17 +604,16 @@ function buildFormulas(res,dynamic){
     h+=`<li>Мощность источника: <span class="fm">P = U·I = ${fmt(Usrc)}·${fmt(Itotal)} = ${fmt(Usrc*Itotal)} Вт</span></li>`;
   }
   h+='</ol></div>';
-  el.innerHTML=h;
+  el.innerHTML=tidy(h);
 }
 
 function powerOn(){
   runSim();
-  if(simOut&&!simOut.short&&(simOut.lit.size||simOut.motors.size||simOut.diodeFlow))toast('✅ Схема включилась!');
-  else if(simOut&&simOut.short)toast('⚡ Короткое замыкание!');
+  if(simOut&&simOut.short)toast('Короткое замыкание!');
 }
 function powerOff(){
   simOut=null;lastRes=null;render();$('formulaBar').innerHTML='';
   if(currentViewMode==='3d')update3DWorkbench();
-  setStatus([{type:'info',text:'⏹ Питание отключено'}]);
+  setStatus([{type:'info',text:'Питание отключено'}]);
 }
 """
