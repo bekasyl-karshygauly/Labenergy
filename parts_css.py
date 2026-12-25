@@ -760,6 +760,21 @@ body:has(#page-board.active){overflow:hidden}
 .bd-page kbd{display:inline-block;font-family:inherit;font-size:10.5px;font-weight:700;line-height:1.5;padding:0 5px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#e2e8f0}
 /* ---------- the board on a phone: everything on one screen, no page scrolling ---------- */
 .bd-ptabs{display:none}
+/* three-phase board: load of the phases, appliances, «all cores at once» */
+.b3-bars{display:grid;gap:6px;margin:6px 0 8px}
+.b3-ph{display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1}
+.b3-ph b{flex:none;width:28px;padding:2px 0;border-radius:5px;text-align:center;font-size:11px;color:#fff;background:#8b5a2b}
+.b3-ph b.p2{background:#0b0f16;box-shadow:inset 0 0 0 1px #475569}.b3-ph b.p3{background:#a3adbd;color:#0f172a}
+.b3-bar{flex:1;height:9px;border-radius:5px;background:#1e293b;overflow:hidden}
+.b3-bar i{display:block;height:100%;border-radius:5px;background:#34d399;transition:width .25s}.b3-bar.over i{background:#ef4444}
+.b3-v{flex:none;width:98px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.b3-ph em{flex:none;width:46px;text-align:right;font-style:normal;font-weight:700;color:#86efac;font-variant-numeric:tabular-nums}.b3-ph em.bad{color:#f87171}
+.b3-use{margin:6px 0 10px}
+.b3-cable{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);text-align:left;font-size:11.5px;line-height:1.35;color:#94a3b8}
+.b3-cable b{display:block;font-size:12.5px;color:#e2e8f0}
+.b3-cable i{flex:none;position:relative;width:34px;height:20px;border-radius:10px;background:#334155;transition:background .15s}
+.b3-cable i:after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#e2e8f0;transition:left .15s}
+.b3-cable.on{border-color:var(--accent)}.b3-cable.on i{background:var(--accent)}.b3-cable.on i:after{left:17px}
 body.bd-ph:has(#page-board.active){height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .bd-ph:has(#page-board.active) .header{flex:none}
 .bd-ph:has(#page-board.active) .hwrap{flex-wrap:nowrap;gap:8px;padding:5px 8px;width:100%}
@@ -813,6 +828,8 @@ body.bd-ph:has(#page-board.active){height:100vh;height:100dvh;min-height:0;overf
 .bd-ph .bf-lcd{padding:3px 8px}.bd-ph .bf-lcd b{font-size:21px}.bd-ph .bf-lcd span{font-size:13px;min-width:24px}.bd-ph .bf-lcd small{font-size:9.5px;min-height:12px;line-height:1.2}
 .bd-ph .bf-pr{padding:3px 6px;font-size:10.5px;height:40px;overflow:hidden}
 .bd-ph .bf-rng button{padding:0 4px;height:34px;font-size:12px}
+@media(max-width:480px){.bd-ph .bd-mi{display:none}.bd-ph .bd-modes button{padding:8px 4px;font-size:12px}}
+@media(max-width:374px){.bd-ph .bd-modes button{padding:8px 2px;font-size:11.5px}}
 @media(orientation:landscape) and (max-height:520px){
   .bd-ph .bd-page .an-body{flex-direction:row}
   .bd-ph .bd-tools button span{display:none}.bd-ph .bd-page .an-header{padding:3px 8px}.bd-ph .bd-modes button{padding:5px 6px}

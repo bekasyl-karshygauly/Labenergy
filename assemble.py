@@ -28,6 +28,7 @@ from parts_board import BOARD_JS
 from parts_3phase import PHASE3_JS
 from parts_board2 import BOARD2_JS
 from parts_board3 import BOARD3_JS
+from parts_board4 import BOARD4_JS
 from parts_board_touch import BOARD_TOUCH_JS
 from parts_offline import HEAD_OFFLINE, OFFLINE_JS, offline_files
 from parts_utils_export import UTILS_EXPORT_JS
@@ -98,6 +99,8 @@ def main():
 {BOARD2_JS}
 
 {BOARD3_JS}
+
+{BOARD4_JS}
 
 {LAYOUT_JS}
 

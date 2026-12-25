@@ -342,9 +342,6 @@ BD_MODES.fault=Object.assign({},BD_MODES.modern,{store:null,fault:true,viewY:-0.
   enter(){bf=bfFresh();bfBoard();},after(){bfProbes();bfCompute();},compute:bfCompute,render:bfRender,hint:bfHintLine,
   volts:d=>bf.V?Math.abs(bf.V.v(d.id+':Lin')-bf.V.v(d.id+':Nin')):0
 });
-/* the version opened last time; the modern one on the first visit */
-{let m=null;try{m=localStorage.getItem('el_board_mode');}catch(e){}bdUseMode(BD_MODES[m]?m:'modern');}
-
 /* ---------- task and quiz ---------- */
 LABS.push({id:'boardfault',icon:'🔎',t:'Задание 25. Найди неисправность в щитке',d:'Во вкладке «Щиток», режим «Неисправности»: закрой три заявки. Читай жалобу, измеряй мультиметром, отключай приборы и указывай виновника.',open:'board',mode:'fault',
  check:()=>!!labDone.boardfault});
