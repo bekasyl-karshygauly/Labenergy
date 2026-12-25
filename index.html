@@ -772,7 +772,69 @@ body:has(#page-board.active){overflow:hidden}
 .bd-hint b{color:#67e8f9}
 .bd-hint.act{border-color:rgba(251,191,36,.6);color:#fde68a}
 .bd-page kbd{display:inline-block;font-family:inherit;font-size:10.5px;font-weight:700;line-height:1.5;padding:0 5px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#e2e8f0}
-@media(max-width:820px){body:has(#page-board.active){overflow:auto}.bd-page .an-title-wrap{flex:1 0 100%}.bd-page .an-title{white-space:normal}.bd-page .an-side{width:auto}.bd-hint{white-space:normal;font-size:11px;bottom:8px}.bd-dock{position:sticky;bottom:0;z-index:5}.bd-modes{flex:1 1 100%}.bd-modes button{flex:1 1 auto;padding:7px 6px;font-size:12px}.bf .bd-mm{grid-template-columns:118px 1fr 1fr;left:6px;right:6px;top:6px;padding:6px;gap:5px}.bf .bd-tools{top:112px}.bf-lcd{padding:4px 8px}.bf-lcd b{font-size:21px}.bf-lcd span{font-size:13px;min-width:26px}.bf-lcd small{font-size:9.5px;min-height:13px}.bf-pr{padding:4px 6px;font-size:10.5px;min-height:38px}.bf-rng button{padding:9px 4px;font-size:11.5px}}
+/* ---------- the board on a phone: everything on one screen, no page scrolling ---------- */
+.bd-ptabs{display:none}
+body.bd-ph:has(#page-board.active){height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.bd-ph:has(#page-board.active) .header{flex:none}
+.bd-ph:has(#page-board.active) .hwrap{flex-wrap:nowrap;gap:8px;padding:5px 8px;width:100%}
+.bd-ph:has(#page-board.active) .logo-badge{width:32px;height:32px;border-radius:9px;font-size:17px;box-shadow:none}
+.bd-ph:has(#page-board.active) .logo>div:last-child,.bd-ph:has(#page-board.active) .hbtns{display:none}
+.bd-ph:has(#page-board.active) .tabs{flex:1;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+.bd-ph:has(#page-board.active) .tabs::-webkit-scrollbar{display:none}
+.bd-ph:has(#page-board.active) .tab-main{flex:none;padding:7px 11px;font-size:13px;white-space:nowrap}
+.bd-ph:has(#page-board.active) .container{flex:1;min-height:0;width:100%;padding:0}
+.bd-ph #page-board.active{height:100%;animation:none}
+.bd-ph .bd-page{height:100%;min-height:0;border:none;border-radius:0}
+.bd-ph .bd-page .an-header{padding:5px 8px;flex-wrap:nowrap}
+.bd-ph .bd-page .an-title-wrap,.bd-ph .bd-task,.bd-ph .bd-page .an-side-head,.bd-ph .bd-steps{display:none}
+.bd-ph .bd-modes{flex:1}
+.bd-ph .bd-modes button{flex:1 1 auto;padding:8px 6px;font-size:12.5px;white-space:nowrap}
+.bd-ph .bd-page .an-body{flex-direction:column}
+.bd-ph #bdViewport{flex:1 1 0!important;height:auto!important;min-height:0}
+.bd-ph #bdCanvas{touch-action:none}
+.bd-ph .bd-page .an-side{width:auto;height:44%;flex:none;border-left:none;border-top:1px solid var(--border)}
+.bd-ph .bd-page .an-side.shut{height:auto}
+.bd-ph .an-side.shut .an-side-scroll{display:none}
+.bd-ph .bd-ptabs{display:flex;flex:none;gap:4px;padding:5px 8px 0}
+.bd-ptabs button{flex:1;min-height:38px;padding:4px;border-radius:9px 9px 0 0;font-size:13px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.bd-ptabs button.on{color:#fff;border-color:var(--accent);background:rgba(34,211,238,.08)}
+.bd-ptabs .bd-fold{flex:0 0 42px;font-size:17px;color:#cbd5e1}
+.bd-ptabs i{display:inline-block;min-width:17px;padding:0 4px;border-radius:9px;background:#334155;color:#e2e8f0;font-style:normal;font-size:10.5px;line-height:17px;text-align:center}
+.bd-ptabs i.bad{background:#ef4444;color:#fff}.bd-ptabs i.ok{background:#34d399;color:#052e1b}
+.bd-ph #bdSide{padding:8px 8px 10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.bd-ph #bdSide .an-pr-sec{margin-bottom:0;flex:none}
+.bd-ph #bdSide[data-tab="0"]>[data-t]:not([data-t="0"]),.bd-ph #bdSide[data-tab="1"]>[data-t]:not([data-t="1"]),.bd-ph #bdSide[data-tab="2"]>[data-t]:not([data-t="2"]){display:none}
+.bd-ph .bd-dock{position:static;padding:7px 8px;gap:7px}
+.bd-ph .bd-dock .an-pr-act,.bd-ph .bd-dock .bd-ghost{min-height:42px;padding:6px;font-size:13px;line-height:1.2}
+.bd-ph .bd-chip{min-height:38px;padding:8px 11px;font-size:12.5px}
+.bd-ph .bd-chips.six .bd-chip{padding:8px 0}
+.bd-ph .bd-cat{grid-template-columns:76px 1fr}
+.bd-ph .bf-sw{min-height:34px}
+.bd-ph .bd-tools{top:8px;left:8px}
+.bd-ph .bd-tools button{height:40px;min-width:42px}
+.bd-ph .bf .bd-tools{top:auto;bottom:62px}
+.bd-ph #bdSide [data-t="2"]:not(.bd-foot){display:flex;flex-direction:column}
+.bd-ph #bdSide [data-t="2"]>*{order:2}.bd-ph #bdSide [data-t="2"]>.an-pr-sec-t{order:0}.bd-ph #bdSide [data-t="2"]>.bd-log{order:1;margin:0 0 10px}
+.bd-ph .bf.an-viewport+.an-side{height:41%}
+.bd-ph .bd-hint{left:6px;right:6px;bottom:6px;transform:none;max-width:none;min-height:34px;padding:5px 12px;border-radius:12px;font-size:12px;line-height:1.3;white-space:normal;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.bd-ph .bd-hint.ctx{pointer-events:auto;padding:5px 5px 5px 11px;text-align:left}
+.bd-hint.ctx span{flex:1;min-width:0;color:#f1f5f9}
+.bd-hint.ctx button{flex:none;min-width:38px;height:38px;padding:0 9px;border-radius:9px;background:#22304d;color:#e2e8f0;font-size:12.5px;font-weight:700}
+.bd-hint.ctx button.red{background:rgba(239,68,68,.25);color:#fecaca}
+.bd-hint.ctx .bd-cx{background:none;color:#94a3b8;min-width:32px;padding:0}
+.bd-ph:has(#page-board.active) .toast{top:104px;bottom:auto;width:max-content;max-width:calc(100vw - 24px);padding:9px 14px;font-size:13px;line-height:1.35;pointer-events:none}
+.bd-ph .bf .bd-mm{grid-template-columns:112px 1fr 1fr;left:6px;right:6px;top:6px;padding:6px;gap:5px;max-width:none}
+.bd-ph .bf-lcd{padding:3px 8px}.bd-ph .bf-lcd b{font-size:21px}.bd-ph .bf-lcd span{font-size:13px;min-width:24px}.bd-ph .bf-lcd small{font-size:9.5px;min-height:12px;line-height:1.2}
+.bd-ph .bf-pr{padding:3px 6px;font-size:10.5px;height:40px;overflow:hidden}
+.bd-ph .bf-rng button{padding:0 4px;height:34px;font-size:12px}
+@media(orientation:landscape) and (max-height:520px){
+  .bd-ph .bd-page .an-body{flex-direction:row}
+  .bd-ph .bd-tools button span{display:none}.bd-ph .bd-page .an-header{padding:3px 8px}.bd-ph .bd-modes button{padding:5px 6px}
+  .bd-ph .bd-page .an-body .an-side,.bd-ph .bd-page .an-side.shut{width:300px;height:auto;border-top:none;border-left:1px solid var(--border)}
+  .bd-ph .bd-page .an-side.shut{width:150px}
+  .bd-ph .an-side.shut .bd-ptabs{flex-wrap:wrap}.bd-ph .an-side.shut .bd-ptabs button{flex:1 1 100%}
+  .bd-ph .an-side.shut .bd-dock{flex-direction:column;margin-top:auto}
+}
 
 
 </style>
@@ -997,11 +1059,11 @@ body:has(#page-board.active){overflow:hidden}
     </div>
     <div class="an-body">
       <div class="an-viewport" id="bdViewport"><canvas id="bdCanvas"></canvas><div class="an-tip" id="bdTip"></div>
-        <div class="bd-tools"><button id="bdUndoBtn" onclick="bdUndoLast()" title="Отменить (Ctrl+Z)" disabled>↶</button><button id="bdRedoBtn" onclick="bdRedo()" title="Вернуть (Ctrl+Y)" disabled>↷</button><button onclick="bdFit()" title="Вернуть исходный вид">⌂<span>Вид</span></button></div>
+        <div class="bd-tools"><button id="bdUndoBtn" onclick="bdUndoLast()" title="Отменить (Ctrl+Z)" disabled>↶</button><button id="bdRedoBtn" onclick="bdRedo()" title="Вернуть (Ctrl+Y)" disabled>↷</button><button onclick="bdHome()" title="Вернуть исходный вид">⌂<span>Вид</span></button></div>
         <div class="bd-mm" id="bdMM"></div>
         <div class="bd-hint" id="bdHint"></div>
       </div>
-      <aside class="an-side"><div class="an-side-head"><span id="bdSideHead">🧰 Сборка щитка</span></div><div class="an-side-scroll" id="bdSide"></div><div class="bd-dock" id="bdDock"></div></aside>
+      <aside class="an-side"><div class="an-side-head"><span id="bdSideHead">🧰 Сборка щитка</span></div><div class="bd-ptabs" id="bdPTabs"></div><div class="an-side-scroll" id="bdSide"></div><div class="bd-dock" id="bdDock"></div></aside>
     </div>
   </div>
 </section>
@@ -6851,7 +6913,7 @@ function goPage(p){
       setTimeout(render,60);
     }
   }else if(p==='board'){
-    setTimeout(()=>{if(!bdReady)bdInit();else{bdResize();bdRender();}},60);
+    setTimeout(()=>{if(!bdReady)bdInit();else{bdResize();bdRender();}bdMenuShow();},60);
   }else if(p==='anatomy3d'){
     setTimeout(()=>{
       if(!anReady)init3DAnatomy();
@@ -7499,6 +7561,7 @@ function bdRestore(s){
   bd.devices=o.devices.map(d=>{const c=cur[d.id]&&cur[d.id].type===d.type?cur[d.id]:null;return{id:d.id,type:d.type,slot:d.slot,on:c?c.on:true,tripped:c?c.tripped:false,uTrip:c?c.uTrip:false};});
   bd.wires=o.wires;bd.next=o.next;
 }
+const bdUndoKey=()=>bdPh()?'кнопка ↶':'Ctrl+Z';
 function bdUndoLast(){if(!bdHist.length){toast('Нечего отменять');return;}bdFuture.push(bdSnap());bdRestore(bdHist.pop());bdAfterHistory();}
 function bdRedo(){if(!bdFuture.length){toast('Нечего возвращать');return;}bdHist.push(bdSnap());bdRestore(bdFuture.pop());bdAfterHistory();}
 function bdAfterHistory(){
@@ -7539,16 +7602,23 @@ function bdInit(){
   c.addEventListener('contextmenu',e=>e.preventDefault());
   window.addEventListener('keydown',bdKey);
   if(window.ResizeObserver)new ResizeObserver(bdResize).observe(vp);
-  bdLoad();bdReady=true;bdModeUI();bdRebuild();bdAfterEnter();bdFit();bdRender();
+  bdLoad();bdReady=true;bdModeUI();bdRebuild();bdAfterEnter();bdPhoneSync();
   requestAnimationFrame(bdLoop);
 }
-function bdResize(){const vp=$('bdViewport');if(!vp||!bdRen)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;bdCam.aspect=w/h;bdCam.updateProjectionMatrix();bdRen.setSize(w,h,false);}
-function bdFit(){
-  if(!bdCam)return;
-  const vf=THREE.MathUtils.degToRad(bdCam.fov)/2,hf=Math.atan(Math.tan(vf)*bdCam.aspect);
-  const M=BD_MODES[bdMode],y=M.viewY||-0.5,d=Math.max((bdHalf()+2.9+(M.pad||0))/Math.tan(hf),(13-y)/Math.tan(vf))*1.02;
-  bdCam.position.set(0,y,d);if(bdCtl){bdCtl.target.set(0,y,0);bdCtl.update();}else bdCam.lookAt(0,y,0);
+function bdResize(){const vp=$('bdViewport');if(!vp||!bdRen)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;
+  // on a phone the scale stays the same when the panel opens or closes
+  const near=bdPh()&&bdFitP&&!bdFlyTo&&bdDist()<bdFitP.d*0.93;
+  bdCam.aspect=w/h;bdViewShift(w,h);bdCam.updateProjectionMatrix();bdRen.setSize(w,h,false);
+  if(!bdPh())return;
+  if(near){const t=bdCtl?bdCtl.target:V3(0,0,0);bdPlaceCam(t.x,t.y,bdDist()*h/(bdFitP.h||h));bdFitP=bdFitPos();}else bdFit();
 }
+function bdFitPos(){
+  const c=bdRen.domElement,I=bdInset(),free=bdPh()?Math.max(0.3,(c.clientHeight-I.t-I.b)/c.clientHeight):1;
+  const vf=THREE.MathUtils.degToRad(bdCam.fov)/2,hf=Math.atan(Math.tan(vf)*bdCam.aspect);
+  const M=BD_MODES[bdMode],y=M.viewY||-0.5,d=Math.max((bdHalf()+2.9+(M.pad||0))/Math.tan(hf),(13-y)/Math.tan(vf)/free)*1.02;
+  return{y,d,h:c.clientHeight};
+}
+function bdFit(){if(!bdCam)return;bdFlyTo=null;bdFitP=bdFitPos();bdPlaceCam(0,bdFitP.y,bdFitP.d);}
 function bdBuildStatic(){
   const M=ensureM3D(),g=new THREE.Group(),H=bdHalf(),ix=-H+1.2,pad=BD_MODES[bdMode].pad||0;
   if(bdG.static){bdScene.remove(bdG.static);bdDispose(bdG.static);}
@@ -7866,6 +7936,7 @@ function bdRelease(e){if(bdCtl)bdCtl.enabled=true;try{bdRen.domElement.releasePo
 function bdOnDown(e){
   if(e.button!==0)return;
   bdG.down={x:e.clientX,y:e.clientY};bdTipHide();
+  if(bdTouchDown(e))return;
   if(BD_MODES[bdMode].fault)return; // nothing is rebuilt here: clicks are handled in bfClick
   const tid=bdTermAt(e,bdSnapPx(e));
   if(tid){bdDrag={kind:'wire',from:tid,moved:false};bdGrab(e);bdRefreshTerms();return;}
@@ -7923,7 +7994,8 @@ function bdOnUp(e){
   const dr=bdDrag;bdDrag=null;if(dr)bdRelease(e);
   const moved=!!(bdG.down&&Math.hypot(e.clientX-bdG.down.x,e.clientY-bdG.down.y)>6);
   bdRen.domElement.style.cursor='';
-  if(BD_MODES[bdMode].fault){if(!moved)bfClick(e);else bfHintLine();return;}
+  if(BD_MODES[bdMode].fault){if(!moved&&!(e.pointerType==='touch'&&bdMulti))bfClick(e);else bfHintLine();return;}
+  if(!dr&&bdTouchUp(e,moved))return;
   if(dr&&dr.kind==='wire'){
     const tid=bdTermAt(e,bdSnapPx(e)+(moved?8:0));
     if(moved){if(tid&&tid!==dr.from)bdConnect(dr.from,tid);bdPending=null;}
@@ -7978,7 +8050,7 @@ function bdConnect(a,b){
 function bdDelWire(k){
   const w=bd.wires.find(x=>bdWKey(x)===k);if(!w)return;
   bdPush();bd.wires=bd.wires.filter(x=>x!==w);if(bdSelWire===k)bdSelWire=null;bdHoverW=null;
-  bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провод удалён — Ctrl+Z вернёт');
+  bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провод удалён — '+bdUndoKey()+' вернёт');
 }
 function bdPlace(type){
   const def=BD_DEV[type],used=bdUsedSlots();
@@ -7987,12 +8059,12 @@ function bdPlace(type){
   if(slot<0)for(let i=0;i+def.slots<=BD_SLOTS;i++){if(!used.slice(i,i+def.slots).some(Boolean)){slot=i;break;}}
   if(slot<0){toast('На DIN-рейке нет места — убери лишний аппарат');return;}
   bdPush();const d={id:'D'+(bd.next++),type,slot,on:true,tripped:false};bd.devices.push(d);
-  bdSel=d.id;bdSelWire=null;bdRebuild();bdChanged();bdRender();
+  bdSel=d.id;bdSelWire=null;bdRebuild();bdChanged();bdRender();if(bdPh()&&bdIsNear())bdShowIds([d.id]);
 }
 function bdRemove(id){
   const d=bd.devices.find(x=>x.id===id);if(!d)return;
   bdPush();bd.devices=bd.devices.filter(x=>x.id!==id);bd.wires=bd.wires.filter(w=>!w.a.startsWith(id+':')&&!w.b.startsWith(id+':'));
-  if(bdSel===id)bdSel=null;bdRebuild();bdChanged();bdRender();toast(BD_DEV[d.type].name+' убран — Ctrl+Z вернёт');
+  if(bdSel===id)bdSel=null;bdRebuild();bdChanged();bdRender();toast(BD_DEV[d.type].name+' убран — '+bdUndoKey()+' вернёт');
 }
 /* drop a device at slot t: neighbours move aside to make room (null if the rail is too full) */
 function bdArrange(id,t){
@@ -8023,13 +8095,13 @@ function bdNudge(id,dir){
 function bdToggleDev(id){const d=bd.devices.find(x=>x.id===id);if(!d)return;if(d.tripped){d.tripped=false;d.on=true;}else d.on=!d.on;bdChanged();bdRender();}
 function bdClearWires(){
   if(!bd.wires.length)return;
-  bdPush();bd.wires=[];bdSelWire=null;bdPending=null;bdRubberOff();bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провода убраны — Ctrl+Z вернёт');
+  bdPush();bd.wires=[];bdSelWire=null;bdPending=null;bdRubberOff();bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провода убраны — '+bdUndoKey()+' вернёт');
 }
 function bdReset(){
   if(!bd.devices.length&&!bd.wires.length)return;
   bdPush();bd.devices=[];bd.wires=[];bd.next=1;bd.powered=false;bd.energized={};bd.log=[];
   bdLive=false;bdFocus=null;bdSel=null;bdSelWire=null;bdPending=null;bdRubberOff();
-  bdRebuild();bdChanged();bdRender();toast('Щиток очищен — ↶ или Ctrl+Z вернёт сборку');
+  bdRebuild();bdChanged();bdRender();toast('Щиток очищен — '+bdUndoKey()+' вернёт сборку');
 }
 function bdSolution(){
   if(BD_MODES[bdMode].solution){BD_MODES[bdMode].solution();return;}
@@ -8045,7 +8117,7 @@ function bdSolution(){
   W('nbus:1','g:light:N');W('nbus:2','g:sock:N');W('nbus:3','g:stove:N');
   W('pebus:1','g:light:PE');W('pebus:2','g:sock:PE');W('pebus:3','g:stove:PE');
   bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;bdRubberOff();bdRebuild();bdChanged();bdRender();
-  toast('Показана правильная сборка — разберись, почему именно так. Ctrl+Z вернёт твою сборку');
+  toast('Показана правильная сборка — разберись, почему именно так. Вернуть твою сборку: '+bdUndoKey());
 }
 /* ---------- connectivity & rules ---------- */
 function bdUF(open){
@@ -8108,6 +8180,7 @@ function bdEvaluate(){
 }
 /* the first check switches on live checking: the list then follows every edit */
 function bdCheck(){
+  if(bdPh())bdGoTab(2);
   bdLive=true;bdEvaluate();bdUpdateMarks();bdRender();
   if(!bd.passed)toast(`Ошибок: ${bd.results.filter(r=>!r.ok).length}. Исправляй — список обновляется сам`);
   requestAnimationFrame(()=>{const s=document.querySelector('#bdSide .bd-score');if(s)s.scrollIntoView({block:'nearest',behavior:'smooth'});});
@@ -8116,7 +8189,7 @@ function bdCheck(){
 function bdFocusRule(i){
   const r=bd.results&&bd.results[i];if(!r)return;
   if(bdFocus&&bdFocus.key===r.t)bdFocus=null;
-  else{if(!r.focus.length){toast('Эту ошибку на щитке не показать — читай подсказку');return;}bdFocus={key:r.t,ids:r.focus};}
+  else{if(!r.focus.length){toast('Эту ошибку на щитке не показать — читай подсказку');return;}bdFocus={key:r.t,ids:r.focus};bdShowIds(r.focus);}
   bdUpdateMarks();bdRender();
 }
 /* ---------- power & tests ---------- */
@@ -8143,6 +8216,7 @@ function bdPowerCompute(){
   bdApplyStates();
 }
 function bdPower(){
+  if(bdPh())bdGoTab(2);
   bd.powered=!bd.powered;bd.log=[];bdMains(230);
   if(bd.powered){bdPowerCompute();const on=BD_GROUPS.filter(g=>bd.energized[g.id]).map(g=>g.name);bdMsg(on.length===BD_GROUPS.length?'success':'warn',on.length?`💡 Под напряжением: ${on.join(', ')}.${on.length<BD_GROUPS.length?' Остальные группы не запитаны — проверь провода и аппараты.':''} Провода под фазой светятся.`:'Ни одна группа не получила питание.');}
   else{bd.energized={};bdApplyStates();}
@@ -8151,6 +8225,7 @@ function bdPower(){
 /* mains voltage: 230 V, or 380 V when the neutral of the house riser is lost */
 function bdMains(U){bd.U=U;if(U<=265)bd.devices.forEach(d=>{if(d.uTrip){d.uTrip=false;d.tripped=false;}});}
 function bdTest(kind){
+  bdTop();
   if(!bd.powered){toast('Сначала подай напряжение');return;}
   if(BD_MODES[bdMode].test&&BD_MODES[bdMode].test(kind)){bdPowerCompute();bdRender();return;}
   const rcd=bdKind('rcd')[0],qf2=bdKind('qf2')[0];
@@ -8197,11 +8272,11 @@ function bdSetMode(m){
   bdSave();bdUseMode(m);
   bd={devices:[],wires:[],next:1,powered:false,passed:false,log:[],results:null,energized:{}};
   bdHist=[];bdFuture=[];bdLive=false;bdFocus=null;bdSel=null;bdSelWire=null;bdPending=null;bdDrag=null;bdHoverT=null;bdHoverW=null;bdRubberOff();
-  bdLoad();bdBuildStatic();bdModeUI();bdRebuild();bdAfterEnter();bdFit();bdRender();
+  bdLoad();bdBuildStatic();bdModeUI();bdRebuild();bdAfterEnter();bdGoTab(0);bdRender();bdResize();bdFit();
 }
 /* ---------- side panel, hint line, toolbar ---------- */
 function bdHintUpdate(){
-  const h=$('bdHint');if(!h)return;if(BD_MODES[bdMode].hint){BD_MODES[bdMode].hint();return;}
+  const h=$('bdHint');if(!h)return;if(BD_MODES[bdMode].hint){BD_MODES[bdMode].hint();return;}if(bdPh()){bdPhoneHint();return;}
   const pend=bdPending||(bdDrag&&bdDrag.kind==='wire'&&bdDrag.moved?bdDrag.from:null);
   let s,act=false;
   if(bdDrag&&bdDrag.kind==='dev'&&bdDrag.moved){s='Отпусти — аппарат встанет сюда, соседи подвинутся';act=true;}
@@ -8234,21 +8309,22 @@ function bdRender(){
   const testsHtml=bd.powered?`<div class="bd-tests"><div class="bd-sub">Испытания под напряжением</div><div class="bd-row"><button class="an-pr-act danger" onclick="bdTest('leak')">🧍 Касание фазы в розетке</button><button class="an-pr-act danger" onclick="bdTest('over')">🔥 Перегрузка розеток 6 кВт</button><button class="an-pr-act danger" onclick="bdTest('kz')">⚡ КЗ в линии плиты</button>${BD_MODES[bdMode].tests?BD_MODES[bdMode].tests():''}<button class="an-pr-act" onclick="bdResetTrips()">Взвести всё</button></div></div>`:'';
   el.innerHTML=`
   <div class="bd-steps">${['Аппараты','Провода','Проверка'].map((s,i)=>`<span class="${steps[i]?'done':''}"><i>${steps[i]?'✓':i+1}</i>${s}</span>`).join('')}</div>
-  <div class="an-pr-sec"><div class="an-pr-sec-t">1 · Аппараты на DIN-рейку</div><div class="bd-sub">клик — поставить в конец рейки · тяни аппарат по рейке — переставить</div>
+  <div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">1 · Аппараты на DIN-рейку</div><div class="bd-sub">${bdPh()?'коснись — встанет в конец рейки · выбери аппарат на щитке — его можно сдвинуть':'клик — поставить в конец рейки · тяни аппарат по рейке — переставить'}</div>
     ${BD_PAL.map(c=>`<div class="bd-cat"><span>${c.t}</span><div class="bd-chips ${c.cls||''}">${c.items.map(chip).join('')}</div></div>`).join('')}
     <div class="bd-groups">${BD_GROUPS.map(g=>`<div><b>${g.name}</b>кабель ${g.cable} · ${g.load}</div>`).join('')}</div>
     <p class="bd-note">Автомат защищает кабель: его номинал не может быть больше допустимого для сечения.</p>
     ${selHtml}
   </div>
-  <div class="an-pr-sec"><div class="an-pr-sec-t">2 · Провода <small>${bd.wires.length} шт.</small>${bd.wires.length?'<button class="an-pr-reset" onclick="bdClearWires()" title="Ctrl+Z вернёт">Убрать все</button>':''}</div>
-    <p class="bd-note">Тяни от клеммы к клемме — появится провод (или кликни одну клемму, затем другую). Цвет выбирается сам: L — коричневый, N — синий, PE — жёлто-зелёный. Клик по проводу — выделить, двойной клик — удалить.</p>
+  <div class="an-pr-sec" data-t="1"><div class="an-pr-sec-t">2 · Провода <small>${bd.wires.length} шт.</small>${bd.wires.length?'<button class="an-pr-reset" onclick="bdClearWires()" title="Ctrl+Z вернёт">Убрать все</button>':''}</div>
+    <p class="bd-note">${bdPh()?'Коснись одной клеммы, потом второй. Между касаниями щиток можно двигать пальцем.':'Тяни от клеммы к клемме — появится провод (или кликни одну клемму, затем другую).'} Цвет выбирается сам: L — коричневый, N — синий, PE — жёлто-зелёный. ${bdPh()?'Коснись провода, чтобы выбрать его и удалить.':'Клик по проводу — выделить, двойной клик — удалить.'}</p>
     ${wireHtml}
   </div>
-  <div class="an-pr-sec"><div class="an-pr-sec-t">3 · Проверка и испытания</div>
+  <div class="an-pr-sec" data-t="2"><div class="an-pr-sec-t">3 · Проверка и испытания</div>
     ${resHtml}${testsHtml}
     ${bd.log.length?`<div class="bd-log">${bd.log.map(m=>`<div class="msg ${m.type}">${m.text}</div>`).join('')}</div>`:''}
   </div>
-  <div class="bd-row bd-foot"><button class="bd-ghost" onclick="bdReset()" title="Ctrl+Z вернёт сборку">↺ Начать заново</button><button class="bd-ghost" onclick="bdSolution()" title="Ctrl+Z вернёт твою сборку">💡 Правильная сборка</button></div>`;
+  <div class="bd-row bd-foot" data-t="2"><button class="bd-ghost" onclick="bdReset()" title="Ctrl+Z вернёт сборку">↺ Начать заново</button><button class="bd-ghost" onclick="bdSolution()" title="Ctrl+Z вернёт твою сборку">💡 Правильная сборка</button></div>`;
+  bdTabs(['Аппараты',`Провода <i>${bd.wires.length}</i>`,'Проверка'+(res?(bad.length?` <i class="bad">${bad.length}</i>`:' <i class="ok">✓</i>'):'')]);
   const dk=$('bdDock');if(dk)dk.innerHTML=`<button class="an-pr-act green" onclick="bdCheck()">🔍 Проверить щиток</button><button class="an-pr-act ${bd.powered?'on':''}" onclick="bdPower()">${bd.powered?'⏹ Снять напряжение':'⚡ Подать напряжение'}</button>`;
   const ub=$('bdUndoBtn'),rb=$('bdRedoBtn');if(ub)ub.disabled=!bdHist.length;if(rb)rb.disabled=!bdFuture.length;
   bdHintUpdate();
@@ -8259,6 +8335,7 @@ function bdLoop(now){
   if(!bdReady)return;const page=$('page-board');if(page&&!page.classList.contains('active'))return;
   now=now||performance.now();const dt=Math.min(0.05,Math.max(0.001,(now-(bdLast||now))/1000));bdLast=now;bdTime+=dt;
   if(bdCtl)bdCtl.update();
+  bdPhoneTick(dt);
   bd.devices.forEach(d=>{if(d._g)d._g.userData.models.forEach(m=>m.userData.tick(dt,bdTime));});
   if(bdG.loads){bdG.loads.light.userData.tick(dt,bdTime);bdG.loads.sock.userData.tick(dt,bdTime);if(bdG.loads.tick)bdG.loads.tick(dt);}
   for(let i=bdG.fx.children.length-1;i>=0;i--){const p=bdG.fx.children[i],u=p.userData;u.v.y-=9.8*dt;p.position.addScaledVector(u.v,dt);u.life-=dt;p.material.opacity=Math.max(0,u.life*1.5);if(u.life<=0){bdG.fx.remove(p);p.material.dispose();}}
@@ -8961,7 +9038,7 @@ BD_MODES.modern={
     if(bd.devices.length||bd.wires.length)bdPush();
     bdModernBuild();
     bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;bdRubberOff();bdRebuild();bdChanged();bdRender();
-    toast('Показана правильная сборка — разберись, почему именно так. Ctrl+Z вернёт твою сборку');
+    toast('Показана правильная сборка — разберись, почему именно так. Вернуть твою сборку: '+bdUndoKey());
   }
 };
 /* ---------- tasks and quiz ---------- */
@@ -9169,11 +9246,11 @@ function bfBoard(){
   bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;
 }
 function bfStart(id){
-  bf=bfFresh(BF_CASES.find(c=>c.id===id));bfBoard();bdRebuild();bfProbes();bfCompute();bdFit();bdRender();
+  bf=bfFresh(BF_CASES.find(c=>c.id===id));bfBoard();bdRebuild();bfProbes();bfCompute();bdGoTab(0);bdRender();bdFit();
   const s=$('bdSide');if(s)s.scrollTop=0;
 }
 function bfRandom(){const c=BF_CASES,left=c.filter(x=>!bfDone[x.id]&&x!==bf.c),P=left.length?left:c.filter(x=>x!==bf.c);bfStart(P[Math.floor(Math.random()*P.length)].id);}
-function bfList(){bf=bfFresh();bfBoard();bdRebuild();bfProbes();bfCompute();bdRender();}
+function bfList(){bf=bfFresh();bfBoard();bdRebuild();bfProbes();bfCompute();bdGoTab(0);bdRender();}
 function bfPower(){
   bd.powered=!bd.powered;bd.log=[];
   if(!bd.powered)bdMsg('info','⏹ Рубильник в подъезде отключён: L и N ввода отсоединены. Можно измерять сопротивление и отсоединять провода.');
@@ -9216,13 +9293,14 @@ function bfVerdict(){
   if(s.k!==c.sus.k||s.id!==c.sus.id){
     bf.bad++;
     bf.said={dev:'Этот аппарат исправен. Виноват тот, у которого на входе 230 В, а на выходе при включённом рычаге 0.',wire:'Этот провод цел. У неисправного провода напряжение на концах разное, а без напряжения между ними нет цепи.',cable:'Кабель этой линии цел. Он виноват, когда защита отключается и без прибора.',load:'Здесь всё исправно. Прибор виноват, когда с ним защита отключается, а без него держится.'}[s.k];
+    if(bdPh()){bdGoTab(2);toast('❌ Не он. Почему — во вкладке «Ответ»');}
     bdRender();return;
   }
   const st=bfStars();bf.solved=true;bf.said=null;bf.f=null;bf.stars=st;
   if(!(bfDone[c.id]>=st)){bfDone[c.id]=st;try{localStorage.setItem('el_board_faults',JSON.stringify(bfDone));}catch(e){}}
   if(Object.keys(bfDone).length>=3&&!labDone.boardfault){labDone.boardfault=true;try{setCookie('energolab_labs',JSON.stringify(labDone));}catch(e){}}
   bd.wires.forEach(w=>{delete w.off;});for(const k in bf.plug)bf.plug[k]=true;bd.devices.forEach(d=>{d.tripped=false;d.on=true;});
-  bd.powered=true;bd.log=[];bf.sus=null;bdSel=null;bdSelWire=null;bdFocus=null;bdApplyWireMats();bfCompute();bdUpdateMarks();bdRender();
+  bd.powered=true;bd.log=[];bf.sus=null;bdSel=null;bdSelWire=null;bdFocus=null;bdApplyWireMats();bfCompute();bdUpdateMarks();bdGoTab(0);bdRender();
   const el=$('bdSide');if(el)el.scrollTop=0;toast('🎯 Верно! Неисправность найдена');
 }
 /* ---------- pointer ---------- */
@@ -9236,20 +9314,11 @@ function bfMove(e){
   if(o&&o.userData.bdDev){const d=bd.devices.find(x=>x.id===o.userData.bdDev),lever=o.userData.action==='toggle';bdTipShow(e,`<b>${d?bfCap(bfDev(d)):''}</b><span>${lever?'клик — включить / отключить':'клик — выбрать'}</span>`);cv.style.cursor='pointer';return;}
   bdTipHide();cv.style.cursor='';
 }
-const bfPxPerUnit=()=>bdRen.domElement.clientHeight/(2*Math.tan(THREE.MathUtils.degToRad(bdCam.fov)/2)*bdCam.position.distanceTo(bdCtl?bdCtl.target:V3(0,0,0)));
-/* on a phone the first tap brings the place closer, so the next one hits the right terminal */
-function bfZoom(e){
-  const n=bdNDC(e);bdPtr.set(n.x,n.y);bdRay.setFromCamera(bdPtr,bdCam);const p=new THREE.Vector3();
-  if(!bdRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),p))return;
-  const d=n.h/(2*Math.tan(THREE.MathUtils.degToRad(bdCam.fov)/2)*30);
-  p.x=Math.max(-bdHalf(),Math.min(bdHalf(),p.x));p.y=Math.max(-9,Math.min(9,p.y));
-  bdCam.position.set(p.x,p.y,d);if(bdCtl){bdCtl.target.set(p.x,p.y,0);bdCtl.update();}else bdCam.lookAt(p);
-}
 function bfClick(e){
   bdTipHide();
-  if(e.pointerType==='touch'&&bfPxPerUnit()<20){bfZoom(e);return;}
-  const tid=bdTermAt(e,bdSnapPx(e));if(tid){bfProbe(tid);return;}
-  const o=bdRayHit(e);
+  if(e.pointerType==='touch'&&!bdIsNear()){bdZoomAt(e);return;}
+  const tid=bdTermAt(e,bdSnapPx(e));if(tid){bdBuzz();bfProbe(tid);return;}
+  const o=e.pointerType==='touch'?bdTouchHit(e):bdRayHit(e);
   if(o&&o.userData.bdWire){bfSuspect('wire',bdWKey(o.userData.bdWire));return;}
   if(o&&o.userData.bdDev){if(o.userData.action==='toggle')bfToggle(o.userData.bdDev);else bfSuspect('dev',o.userData.bdDev);return;}
   if(bf.sus)bfSuspect(bf.sus.k,bf.sus.id);
@@ -9266,19 +9335,19 @@ function bfRender(){
   const el=$('bdSide'),c=bf.c,mm=$('bdMM');if(mm)mm.innerHTML=bfMeterHtml();
   const star=n=>'★'.repeat(n)+'☆'.repeat(3-n),lv=['','Простая','Средняя','Сложная'],num=x=>BF_CASES.indexOf(x)+1;
   const log=bd.log.length?`<div class="bd-log">${bd.log.slice(0,4).map(m=>`<div class="msg ${m.type}">${m.text}</div>`).join('')}</div>`:'';
-  const notes=bf.notes.length?`<div class="an-pr-sec"><div class="an-pr-sec-t">Записи замеров <small>${c?bf.n+' шт.':''}</small></div><ul class="bf-notes">${bf.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>`:'';
+  const notes=bf.notes.length?`<div class="an-pr-sec" data-t="${c&&!bf.solved?2:1}"><div class="an-pr-sec-t">Записи замеров <small>${c?bf.n+' шт.':''}</small></div><ul class="bf-notes">${bf.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>`:'';
   let h='';
   if(!c){
     const k=Object.keys(bfDone).length;
-    h=`<div class="an-pr-sec"><div class="an-pr-sec-t">Выбери заявку <small>решено ${k} из ${BF_CASES.length}</small></div>
+    h=`<div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Выбери заявку <small>решено ${k} из ${BF_CASES.length}</small></div>
       <p class="bd-note">В щитке спрятана одна неисправность. Прочитай жалобу, найди причину мультиметром и укажи виновника. Сейчас щиток исправен: можно потренироваться измерять.</p>
       <div class="bd-row"><button class="an-pr-act green" onclick="bfRandom()">🎲 Случайная заявка</button></div>
       <div class="bf-list">${BF_CASES.map(x=>`<button class="bf-case ${bfDone[x.id]?'done':''}" onclick="bfStart('${x.id}')"><b>№ ${num(x)} · ${lv[x.lv]}${bfDone[x.id]?`<em>${star(bfDone[x.id])}</em>`:''}</b><span>${x.say}</span></button>`).join('')}</div></div>${notes}`;
   }else if(bf.solved){
-    h=`<div class="an-pr-sec bf-ok"><div class="an-pr-sec-t">Заявка № ${num(c)} закрыта <small>${star(bf.stars)}</small></div>
+    h=`<div class="an-pr-sec bf-ok" data-t="0"><div class="an-pr-sec-t">Заявка № ${num(c)} закрыта <small>${star(bf.stars)}</small></div>
       <p class="bf-say">Виновник: <b>${bfSusName(c.sus)}</b></p><p class="bd-note">${c.why}</p>
       <div class="bf-stat"><span>Замеров <b>${bf.n}</b></span><span>Неверных ответов <b>${bf.bad}</b></span><span>Подсказок <b>${bf.hint}</b></span>${bf.danger?`<span>Омметр под напряжением <b>${bf.danger}</b></span>`:''}</div></div>
-      <div class="an-pr-sec"><div class="an-pr-sec-t">Короткий путь</div><ol class="bf-path">${c.path.map(p=>`<li>${p}</li>`).join('')}</ol><p class="bd-note">Щиток починен и под напряжением. Можно повторить замеры и сравнить.</p></div>${notes}`;
+      <div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Короткий путь</div><ol class="bf-path">${c.path.map(p=>`<li>${p}</li>`).join('')}</ol><p class="bd-note">Щиток починен и под напряжением. Можно повторить замеры и сравнить.</p></div>${notes}`;
   }else{
     const s=bf.sus,w=s&&s.k==='wire'?bd.wires.find(x=>bdWKey(x)===s.id):null,d=s&&s.k==='dev'?bd.devices.find(x=>x.id===s.id):null;
     let sel='<p class="bd-note">Выбери на щитке аппарат или провод, а кабель или прибор — в списке линий выше. Потом нажми «Это виновник» внизу.</p>';
@@ -9293,23 +9362,24 @@ function bfRender(){
     const off=bd.wires.filter(x=>x.off);
     const chips=(L,t)=>L.length?`<div class="bd-sub bf-sub">${t}</div><div class="bd-chips">${L.map(x=>`<button class="bd-chip bf-w ${s&&s.id===bdWKey(x)?'used':''}" onclick="bfSuspect('wire','${bdWKey(x)}')">${bfT(x.a)} — ${bfT(x.b)}</button>`).join('')}</div>`:'';
     const trips=bd.devices.filter(x=>x.tripped||x.on===false);
-    h=`<div class="an-pr-sec"><div class="an-pr-sec-t">Заявка № ${num(c)} <small>${lv[c.lv].toLowerCase()}</small><button class="an-pr-reset" onclick="bfList()">К списку</button></div>
+    h=`<div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Заявка № ${num(c)} <small>${lv[c.lv].toLowerCase()}</small><button class="an-pr-reset" onclick="bfList()">К списку</button></div>
       <p class="bf-say">«${c.say}»</p>${log}
       ${trips.length?`<div class="bd-sub bf-sub">Отключены</div><div class="bd-chips">${trips.map(x=>`<button class="bd-chip" onclick="bfToggle('${x.id}')">${bfCap(bfDev(x))}: включить</button>`).join('')}</div>`:''}</div>
-    <div class="an-pr-sec"><div class="an-pr-sec-t">Линии и приборы</div>
+    <div class="an-pr-sec" data-t="1"><div class="an-pr-sec-t">Линии и приборы</div>
       <div class="bf-lines">${BD_GROUPS.map(g=>`<div><b>${g.name}</b><button class="bf-sw ${bf.plug[g.id]?'on':''}" role="switch" aria-checked="${bf.plug[g.id]}" onclick="bfPlug('${g.id}')" title="Отключить или подключить прибор">${bfCap(BF_LOAD[g.id])}: ${bf.plug[g.id]?'вкл':'выкл'}</button><span><button class="bd-chip ${s&&s.k==='load'&&s.id===g.id?'used':''}" onclick="bfSuspect('load','${g.id}')">прибор?</button><button class="bd-chip ${s&&s.k==='cable'&&s.id===g.id?'used':''}" onclick="bfSuspect('cable','${g.id}')">кабель?</button></span></div>`).join('')}</div></div>
-    <div class="an-pr-sec"><div class="an-pr-sec-t">Кто виноват?</div>${bf.said?`<div class="msg error bf-no">❌ ${bf.said}</div>`:''}${sel}${chips(W,'Провода у щупов')}${chips(off,'Отсоединены')}</div>
-    <div class="an-pr-sec"><div class="an-pr-sec-t">Подсказки <small>${bf.hint} из ${c.hints.length}</small></div>${c.hints.slice(0,bf.hint).map(t=>`<p class="bd-note">💡 ${t}</p>`).join('')}${bf.hint<c.hints.length?'<div class="bd-row"><button class="bd-ghost" onclick="bfHint()">Показать подсказку</button></div>':''}</div>${notes}`;
+    <div class="an-pr-sec" data-t="2"><div class="an-pr-sec-t">Кто виноват?</div>${bf.said?`<div class="msg error bf-no">❌ ${bf.said}</div>`:''}${sel}${chips(W,'Провода у щупов')}${chips(off,'Отсоединены')}</div>
+    <div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">Подсказки <small>${bf.hint} из ${c.hints.length}</small></div>${c.hints.slice(0,bf.hint).map(t=>`<p class="bd-note">💡 ${t}</p>`).join('')}${bf.hint<c.hints.length?'<div class="bd-row"><button class="bd-ghost" onclick="bfHint()">Показать подсказку</button></div>':''}</div>${notes}`;
   }
   el.innerHTML=h;
+  bdTabs(!c?['Заявки','Замеры']:(bf.solved?['Итог','Замеры']:['Заявка','Линии','Ответ']));
   const dk=$('bdDock'),pw=`<button class="an-pr-act ${bd.powered?'on':''}" onclick="bfPower()">${bd.powered?'⏹ Снять напряжение':'⚡ Подать напряжение'}</button>`;
   if(dk)dk.innerHTML=pw+(!c?'':(bf.solved?'<button class="an-pr-act green" onclick="bfRandom()">Следующая заявка</button><button class="bd-ghost" onclick="bfList()">К списку</button>':`<button class="an-pr-act green" onclick="bfVerdict()" ${bf.sus?'':'disabled'}>🎯 Это виновник</button>`));
   bfHintLine();
 }
 function bfHintLine(){
-  const h=$('bdHint');if(!h)return;h.classList.remove('act');
+  const h=$('bdHint');if(!h)return;h.classList.remove('act');if(bdPh()){bfPhoneHint();return;}
   const touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
-  h.innerHTML=touch?(bfPxPerUnit()<20?'Коснись нужного места — оно приблизится. <b>⌂ Вид</b> вернёт весь щиток':`Коснись клеммы — встанет ${bf.act==='A'?'красный':'чёрный'} щуп`)
+  h.innerHTML=touch?(!bdIsNear()?'Коснись нужного места — оно приблизится. <b>⌂ Вид</b> вернёт весь щиток':`Коснись клеммы — встанет ${bf.act==='A'?'красный':'чёрный'} щуп`)
     :`Клик по клемме — ${bf.act==='A'?'красный':'чёрный'} щуп · клик по рычагу — вкл/откл · клик по проводу или аппарату — выбрать`;
 }
 BD_MODES.fault=Object.assign({},BD_MODES.modern,{store:null,fault:true,viewY:-0.7,pad:1.9,title:'Найди неисправность',side:'🔎 Вызов электрика',lab:null,
@@ -9337,6 +9407,8 @@ function syncHeaderHeight(){
   if(h)document.documentElement.style.setProperty('--hdrH',h.offsetHeight+'px');
 }
 window.addEventListener('resize',syncHeaderHeight);
+// the header is lower on the board page of a phone
+if(window.ResizeObserver&&document.querySelector('.header'))new ResizeObserver(syncHeaderHeight).observe(document.querySelector('.header'));
 syncHeaderHeight();
 
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
@@ -9381,6 +9453,140 @@ function toggleLegend3D(){
 if(window.ResizeObserver&&$('canvasWrap')){
   new ResizeObserver(()=>{if(typeof currentViewMode!=='undefined'&&currentViewMode==='3d'&&typeof workbenchReady!=='undefined'&&workbenchReady)onResize3D();}).observe($('canvasWrap'));
 }
+
+
+
+/* ================= BOARD ON A PHONE ================= */
+const bdPhoneMQ=window.matchMedia?matchMedia('(max-width:820px),(max-height:520px) and (pointer:coarse)'):null;
+const bdPh=()=>!!(bdPhoneMQ&&bdPhoneMQ.matches);
+const BD_PPU=32;               // screen pixels per scene unit after «come closer»
+let bdTab=0,bdSheet=true,bdFlyTo=null,bdMulti=false,bdFitP=null,bdNear=null;
+const bdTanV=()=>Math.tan(THREE.MathUtils.degToRad(bdCam.fov)/2);
+const bdDist=()=>bdCam.position.distanceTo(bdCtl?bdCtl.target:V3(0,0,0));
+const bdPxPerUnit=()=>bdRen.domElement.clientHeight/(2*bdTanV()*bdDist());
+const bdIsNear=()=>bdPxPerUnit()>=20;
+const bdBuzz=()=>{try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}};
+
+/* the multimeter lies over the top of the board and the hint over its bottom: the picture is centred between them */
+function bdInset(){
+  if(!bdPh())return{t:0,b:0};
+  const m=$('bdMM');return{t:BD_MODES[bdMode].fault&&m?m.offsetHeight+10:0,b:46};
+}
+function bdViewShift(w,h){
+  const i=bdInset(),s=(i.t-i.b)/2;
+  if(s)bdCam.setViewOffset(w,h,0,-s,w,h);else if(bdCam.view&&bdCam.view.enabled)bdCam.clearViewOffset();
+}
+function bdPlaceCam(x,y,d){bdCam.position.set(x,y,d);if(bdCtl){bdCtl.target.set(x,y,0);bdCtl.update();}else bdCam.lookAt(x,y,0);}
+function bdFly(x,y,ppu){
+  const H=bdHalf();x=Math.max(-H,Math.min(H,x));y=Math.max(-13,Math.min(10,y));
+  const t=bdCtl?bdCtl.target:V3(0,0,0);
+  bdFlyTo={a:[t.x,t.y,bdDist()],b:[x,y,bdRen.domElement.clientHeight/(2*bdTanV()*ppu)],k:0};
+}
+/* called every frame: the flight, the borders of the board, the hint for the current scale */
+function bdPhoneTick(dt){
+  if(bdFlyTo){
+    const f=bdFlyTo;f.k=Math.min(1,f.k+dt/0.28);const u=f.k*f.k*(3-2*f.k),v=f.a.map((q,i)=>q+(f.b[i]-q)*u);
+    bdPlaceCam(v[0],v[1],v[2]);if(f.k>=1)bdFlyTo=null;
+  }
+  if(!bdPh())return;
+  if(bdCtl){
+    const t=bdCtl.target,H=bdHalf(),dx=Math.max(-H,Math.min(H,t.x))-t.x,dy=Math.max(-13,Math.min(10,t.y))-t.y;
+    if(dx||dy){t.x+=dx;t.y+=dy;bdCam.position.x+=dx;bdCam.position.y+=dy;}
+  }
+  const n=bdIsNear();if(n!==bdNear){bdNear=n;bdHintUpdate();}
+}
+function bdHome(){if(bdPh()&&bdFitP){const p=bdFitP;bdFlyTo={a:[bdCtl?bdCtl.target.x:0,bdCtl?bdCtl.target.y:0,bdDist()],b:[0,p.y,p.d],k:0};}else bdFit();}
+/* first tap in the general view: come closer to that place */
+function bdZoomAt(e){
+  const n=bdNDC(e);bdPtr.set(n.x,n.y);bdRay.setFromCamera(bdPtr,bdCam);const p=new THREE.Vector3();
+  if(bdRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),p))bdFly(p.x,p.y,BD_PPU);
+}
+/* show the terminals and devices a message is about */
+function bdShowIds(ids){
+  if(!bdPh())return;
+  const P=[];ids.forEach(id=>{const d=bd.devices.find(x=>x.id===id);if(d){P.push([bdDevX(d),BD_RAIL_Y]);return;}const t=bdTerms[id];if(t)P.push([t.pos.x,t.pos.y]);});
+  if(!P.length)return;
+  const X=P.map(p=>p[0]),Y=P.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),c=bdRen.domElement,i=bdInset();
+  bdFly((x0+x1)/2,(y0+y1)/2,Math.min(BD_PPU,c.clientWidth/(x1-x0+4),(c.clientHeight-i.t-i.b)/(y1-y0+5)));
+}
+/* a finger is wider than a wire: look around the point too */
+function bdTouchHit(e){
+  const o=bdRayHit(e);if(o)return o;
+  for(const r of [6,12])for(let k=0;k<8;k++){
+    const a=k*Math.PI/4,h=bdRayHit({clientX:e.clientX+r*Math.cos(a),clientY:e.clientY+r*Math.sin(a)});
+    if(h&&h.userData.bdWire)return h;
+  }
+  return null;
+}
+/* touch: true when the press is handled here (the board is moved by OrbitControls, taps come in bdTouchUp) */
+function bdTouchDown(e){
+  if(e.pointerType!=='touch'||!bdPh())return false;
+  bdFlyTo=null;
+  if(e.isPrimary===false){bdMulti=true;return true;}
+  bdMulti=false;
+  if(BD_MODES[bdMode].fault||!bdSel||!bdIsNear()||bdTermAt(e,18))return true;
+  const o=bdRayHit(e);return !(o&&o.userData.bdDev===bdSel); // the selected device can be dragged along the rail
+}
+function bdTouchUp(e,moved){
+  if(e.pointerType!=='touch'||!bdPh())return false;
+  if(moved||bdMulti)return true;
+  if(!bdIsNear()){bdZoomAt(e);return true;}
+  const tid=bdTermAt(e,bdSnapPx(e));
+  if(tid){
+    bdBuzz();
+    if(!bdPending)bdPending=tid;else if(bdPending===tid)bdPending=null;else{const a=bdPending;bdPending=null;bdConnect(a,tid);}
+    bdSel=null;bdSelWire=null;
+  }else{
+    const o=bdTouchHit(e);
+    if(o&&o.userData.bdDev){if(o.userData.action==='toggle'){bdBuzz();bdToggleDev(o.userData.bdDev);return true;}bdSel=bdSel===o.userData.bdDev?null:o.userData.bdDev;bdSelWire=null;}
+    else if(o&&o.userData.bdWire){const k=bdWKey(o.userData.bdWire);bdSelWire=bdSelWire===k?null:k;bdSel=null;}
+    else{bdSel=null;bdSelWire=null;} // a chosen terminal stays chosen: the second one may be far away
+  }
+  bdRefreshTerms();bdApplyWireMats();bdUpdateMarks();bdRender();return true;
+}
+function bdDrop(){bdPending=null;bdSel=null;bdSelWire=null;bdRubberOff();bdRefreshTerms();bdApplyWireMats();bdUpdateMarks();bdRender();}
+
+/* ---------- tabs of the panel ---------- */
+function bdTabs(names){
+  const el=$('bdPTabs'),side=$('bdSide');if(!el||!side)return;
+  if(bdTab>=names.length)bdTab=0;
+  side.dataset.tab=bdTab;side.parentElement.classList.toggle('shut',!bdSheet);
+  el.innerHTML=names.map((n,i)=>`<button class="${i===bdTab&&bdSheet?'on':''}" onclick="bdTabTap(${i})">${n}</button>`).join('')+`<button class="bd-fold" onclick="bdFold()" aria-label="${bdSheet?'Свернуть панель':'Развернуть панель'}">${bdSheet?'▾':'▴'}</button>`;
+}
+function bdTabTap(i){if(bdSheet&&i===bdTab){bdFold();return;}bdTab=i;bdSheet=true;bdRender();const s=$('bdSide');if(s)s.scrollTop=0;}
+function bdFold(){bdSheet=!bdSheet;bdRender();}
+const bdTop=()=>{if(bdPh())requestAnimationFrame(()=>{const s=$('bdSide');if(s)s.scrollTop=0;});};
+function bdGoTab(i){bdTab=i;bdSheet=true;bdTop();}
+/* the menu is one scrolled line there: keep the current page in sight */
+function bdMenuShow(){const n=document.querySelector('.tabs'),t=n&&n.querySelector('.tab-main.active');if(bdPh()&&t)n.scrollLeft+=t.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-t.offsetWidth)/2;}
+/* ---------- line over the board: what is chosen and what can be done with it ---------- */
+function bdCtx(html,act){const h=$('bdHint');if(!h)return;h.innerHTML=html;h.classList.toggle('act',!!act);h.classList.toggle('ctx',/<button/.test(html));}
+const bdX='<button class="bd-cx" onclick="bdDrop()" aria-label="Снять выбор">✕</button>';
+function bdPhoneHint(){
+  const d=bd.devices.find(x=>x.id===bdSel),w=bdSelWire&&bd.wires.find(x=>bdWKey(x)===bdSelWire);
+  if(bdPending&&bdTerms[bdPending])bdCtx(`<span><b>${bdTerms[bdPending].name}</b> → коснись второй клеммы</span>${bdX}`,true);
+  else if(d)bdCtx(`<span><b>${BD_DEV[d.type].short}</b></span><button onclick="bdNudge('${d.id}',-1)" aria-label="Влево">◀</button><button onclick="bdNudge('${d.id}',1)" aria-label="Вправо">▶</button>${['meter','spd'].includes(BD_DEV[d.type].kind)?'':`<button onclick="bdToggleDev('${d.id}')">${d.tripped?'Взвести':(d.on!==false?'Откл':'Вкл')}</button>`}<button class="red" onclick="bdRemove('${d.id}')">Убрать</button>${bdX}`);
+  else if(w)bdCtx(`<span>${bdTerms[w.a].name} — ${bdTerms[w.b].name}</span><button class="red" onclick="bdDelWire(bdSelWire)">Удалить</button>${bdX}`);
+  else bdCtx(bdIsNear()?'Коснись клеммы, потом второй — будет провод':(bd.devices.length?'Коснись места на щитке — приблизится':'Поставь аппараты кнопками внизу'));
+}
+function bfPhoneHint(){
+  const s=bf.sus,x='<button class="bd-cx" onclick="bfSuspect(bf.sus.k,bf.sus.id)" aria-label="Снять выбор">✕</button>';
+  if(s&&bf.c&&!bf.solved){
+    const d=s.k==='dev'&&bd.devices.find(q=>q.id===s.id),w=s.k==='wire'&&bd.wires.find(q=>bdWKey(q)===s.id);
+    bdCtx(`<span>${bfCap(bfSusName(s))}</span>${d&&!['meter','spd'].includes(BD_DEV[d.type].kind)?`<button onclick="bfToggle('${d.id}')">${d.tripped?'Взвести':(d.on!==false?'Откл':'Вкл')}</button>`:''}${w?`<button onclick="bfDetach('${s.id}')">${w.off?'Вернуть':'Отсоединить'}</button>`:''}${x}`);
+  }else bdCtx(bdIsNear()?`Коснись клеммы — встанет ${bf.act==='A'?'красный':'чёрный'} щуп`:'Коснись места на щитке — приблизится');
+}
+/* ---------- switching between the phone and the computer layout ---------- */
+function bdPhoneSync(){
+  const on=bdPh();document.body.classList.toggle('bd-ph',on);
+  syncHeaderHeight();bdMenuShow();
+  if(!bdReady)return;
+  if(bdCtl&&THREE.TOUCH)bdCtl.touches=on?{ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN}:{ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+  bdFlyTo=null;bdNear=null;const h=$('bdHint');if(h)h.classList.remove('ctx');
+  bdRender();bdFitP=null;bdResize();bdFit();
+}
+if(bdPhoneMQ){if(bdPhoneMQ.addEventListener)bdPhoneMQ.addEventListener('change',bdPhoneSync);else bdPhoneMQ.addListener(bdPhoneSync);}
+bdPhoneSync();
 
 
 // Run application

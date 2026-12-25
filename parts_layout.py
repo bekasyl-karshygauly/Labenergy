@@ -11,6 +11,8 @@ function syncHeaderHeight(){
   if(h)document.documentElement.style.setProperty('--hdrH',h.offsetHeight+'px');
 }
 window.addEventListener('resize',syncHeaderHeight);
+// the header is lower on the board page of a phone
+if(window.ResizeObserver&&document.querySelector('.header'))new ResizeObserver(syncHeaderHeight).observe(document.querySelector('.header'));
 syncHeaderHeight();
 
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}

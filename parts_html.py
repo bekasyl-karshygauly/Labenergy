@@ -222,11 +222,11 @@ HTML_BODY = r"""
     </div>
     <div class="an-body">
       <div class="an-viewport" id="bdViewport"><canvas id="bdCanvas"></canvas><div class="an-tip" id="bdTip"></div>
-        <div class="bd-tools"><button id="bdUndoBtn" onclick="bdUndoLast()" title="Отменить (Ctrl+Z)" disabled>↶</button><button id="bdRedoBtn" onclick="bdRedo()" title="Вернуть (Ctrl+Y)" disabled>↷</button><button onclick="bdFit()" title="Вернуть исходный вид">⌂<span>Вид</span></button></div>
+        <div class="bd-tools"><button id="bdUndoBtn" onclick="bdUndoLast()" title="Отменить (Ctrl+Z)" disabled>↶</button><button id="bdRedoBtn" onclick="bdRedo()" title="Вернуть (Ctrl+Y)" disabled>↷</button><button onclick="bdHome()" title="Вернуть исходный вид">⌂<span>Вид</span></button></div>
         <div class="bd-mm" id="bdMM"></div>
         <div class="bd-hint" id="bdHint"></div>
       </div>
-      <aside class="an-side"><div class="an-side-head"><span id="bdSideHead">🧰 Сборка щитка</span></div><div class="an-side-scroll" id="bdSide"></div><div class="bd-dock" id="bdDock"></div></aside>
+      <aside class="an-side"><div class="an-side-head"><span id="bdSideHead">🧰 Сборка щитка</span></div><div class="bd-ptabs" id="bdPTabs"></div><div class="an-side-scroll" id="bdSide"></div><div class="bd-dock" id="bdDock"></div></aside>
     </div>
   </div>
 </section>

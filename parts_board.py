@@ -62,6 +62,7 @@ function bdRestore(s){
   bd.devices=o.devices.map(d=>{const c=cur[d.id]&&cur[d.id].type===d.type?cur[d.id]:null;return{id:d.id,type:d.type,slot:d.slot,on:c?c.on:true,tripped:c?c.tripped:false,uTrip:c?c.uTrip:false};});
   bd.wires=o.wires;bd.next=o.next;
 }
+const bdUndoKey=()=>bdPh()?'кнопка ↶':'Ctrl+Z';
 function bdUndoLast(){if(!bdHist.length){toast('Нечего отменять');return;}bdFuture.push(bdSnap());bdRestore(bdHist.pop());bdAfterHistory();}
 function bdRedo(){if(!bdFuture.length){toast('Нечего возвращать');return;}bdHist.push(bdSnap());bdRestore(bdFuture.pop());bdAfterHistory();}
 function bdAfterHistory(){
@@ -102,16 +103,23 @@ function bdInit(){
   c.addEventListener('contextmenu',e=>e.preventDefault());
   window.addEventListener('keydown',bdKey);
   if(window.ResizeObserver)new ResizeObserver(bdResize).observe(vp);
-  bdLoad();bdReady=true;bdModeUI();bdRebuild();bdAfterEnter();bdFit();bdRender();
+  bdLoad();bdReady=true;bdModeUI();bdRebuild();bdAfterEnter();bdPhoneSync();
   requestAnimationFrame(bdLoop);
 }
-function bdResize(){const vp=$('bdViewport');if(!vp||!bdRen)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;bdCam.aspect=w/h;bdCam.updateProjectionMatrix();bdRen.setSize(w,h,false);}
-function bdFit(){
-  if(!bdCam)return;
-  const vf=THREE.MathUtils.degToRad(bdCam.fov)/2,hf=Math.atan(Math.tan(vf)*bdCam.aspect);
-  const M=BD_MODES[bdMode],y=M.viewY||-0.5,d=Math.max((bdHalf()+2.9+(M.pad||0))/Math.tan(hf),(13-y)/Math.tan(vf))*1.02;
-  bdCam.position.set(0,y,d);if(bdCtl){bdCtl.target.set(0,y,0);bdCtl.update();}else bdCam.lookAt(0,y,0);
+function bdResize(){const vp=$('bdViewport');if(!vp||!bdRen)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;
+  // on a phone the scale stays the same when the panel opens or closes
+  const near=bdPh()&&bdFitP&&!bdFlyTo&&bdDist()<bdFitP.d*0.93;
+  bdCam.aspect=w/h;bdViewShift(w,h);bdCam.updateProjectionMatrix();bdRen.setSize(w,h,false);
+  if(!bdPh())return;
+  if(near){const t=bdCtl?bdCtl.target:V3(0,0,0);bdPlaceCam(t.x,t.y,bdDist()*h/(bdFitP.h||h));bdFitP=bdFitPos();}else bdFit();
 }
+function bdFitPos(){
+  const c=bdRen.domElement,I=bdInset(),free=bdPh()?Math.max(0.3,(c.clientHeight-I.t-I.b)/c.clientHeight):1;
+  const vf=THREE.MathUtils.degToRad(bdCam.fov)/2,hf=Math.atan(Math.tan(vf)*bdCam.aspect);
+  const M=BD_MODES[bdMode],y=M.viewY||-0.5,d=Math.max((bdHalf()+2.9+(M.pad||0))/Math.tan(hf),(13-y)/Math.tan(vf)/free)*1.02;
+  return{y,d,h:c.clientHeight};
+}
+function bdFit(){if(!bdCam)return;bdFlyTo=null;bdFitP=bdFitPos();bdPlaceCam(0,bdFitP.y,bdFitP.d);}
 function bdBuildStatic(){
   const M=ensureM3D(),g=new THREE.Group(),H=bdHalf(),ix=-H+1.2,pad=BD_MODES[bdMode].pad||0;
   if(bdG.static){bdScene.remove(bdG.static);bdDispose(bdG.static);}
@@ -429,6 +437,7 @@ function bdRelease(e){if(bdCtl)bdCtl.enabled=true;try{bdRen.domElement.releasePo
 function bdOnDown(e){
   if(e.button!==0)return;
   bdG.down={x:e.clientX,y:e.clientY};bdTipHide();
+  if(bdTouchDown(e))return;
   if(BD_MODES[bdMode].fault)return; // nothing is rebuilt here: clicks are handled in bfClick
   const tid=bdTermAt(e,bdSnapPx(e));
   if(tid){bdDrag={kind:'wire',from:tid,moved:false};bdGrab(e);bdRefreshTerms();return;}
@@ -486,7 +495,8 @@ function bdOnUp(e){
   const dr=bdDrag;bdDrag=null;if(dr)bdRelease(e);
   const moved=!!(bdG.down&&Math.hypot(e.clientX-bdG.down.x,e.clientY-bdG.down.y)>6);
   bdRen.domElement.style.cursor='';
-  if(BD_MODES[bdMode].fault){if(!moved)bfClick(e);else bfHintLine();return;}
+  if(BD_MODES[bdMode].fault){if(!moved&&!(e.pointerType==='touch'&&bdMulti))bfClick(e);else bfHintLine();return;}
+  if(!dr&&bdTouchUp(e,moved))return;
   if(dr&&dr.kind==='wire'){
     const tid=bdTermAt(e,bdSnapPx(e)+(moved?8:0));
     if(moved){if(tid&&tid!==dr.from)bdConnect(dr.from,tid);bdPending=null;}
@@ -541,7 +551,7 @@ function bdConnect(a,b){
 function bdDelWire(k){
   const w=bd.wires.find(x=>bdWKey(x)===k);if(!w)return;
   bdPush();bd.wires=bd.wires.filter(x=>x!==w);if(bdSelWire===k)bdSelWire=null;bdHoverW=null;
-  bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провод удалён — Ctrl+Z вернёт');
+  bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провод удалён — '+bdUndoKey()+' вернёт');
 }
 function bdPlace(type){
   const def=BD_DEV[type],used=bdUsedSlots();
@@ -550,12 +560,12 @@ function bdPlace(type){
   if(slot<0)for(let i=0;i+def.slots<=BD_SLOTS;i++){if(!used.slice(i,i+def.slots).some(Boolean)){slot=i;break;}}
   if(slot<0){toast('На DIN-рейке нет места — убери лишний аппарат');return;}
   bdPush();const d={id:'D'+(bd.next++),type,slot,on:true,tripped:false};bd.devices.push(d);
-  bdSel=d.id;bdSelWire=null;bdRebuild();bdChanged();bdRender();
+  bdSel=d.id;bdSelWire=null;bdRebuild();bdChanged();bdRender();if(bdPh()&&bdIsNear())bdShowIds([d.id]);
 }
 function bdRemove(id){
   const d=bd.devices.find(x=>x.id===id);if(!d)return;
   bdPush();bd.devices=bd.devices.filter(x=>x.id!==id);bd.wires=bd.wires.filter(w=>!w.a.startsWith(id+':')&&!w.b.startsWith(id+':'));
-  if(bdSel===id)bdSel=null;bdRebuild();bdChanged();bdRender();toast(BD_DEV[d.type].name+' убран — Ctrl+Z вернёт');
+  if(bdSel===id)bdSel=null;bdRebuild();bdChanged();bdRender();toast(BD_DEV[d.type].name+' убран — '+bdUndoKey()+' вернёт');
 }
 /* drop a device at slot t: neighbours move aside to make room (null if the rail is too full) */
 function bdArrange(id,t){
@@ -586,13 +596,13 @@ function bdNudge(id,dir){
 function bdToggleDev(id){const d=bd.devices.find(x=>x.id===id);if(!d)return;if(d.tripped){d.tripped=false;d.on=true;}else d.on=!d.on;bdChanged();bdRender();}
 function bdClearWires(){
   if(!bd.wires.length)return;
-  bdPush();bd.wires=[];bdSelWire=null;bdPending=null;bdRubberOff();bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провода убраны — Ctrl+Z вернёт');
+  bdPush();bd.wires=[];bdSelWire=null;bdPending=null;bdRubberOff();bdRewire();bdRefreshTerms();bdChanged();bdRender();toast('Провода убраны — '+bdUndoKey()+' вернёт');
 }
 function bdReset(){
   if(!bd.devices.length&&!bd.wires.length)return;
   bdPush();bd.devices=[];bd.wires=[];bd.next=1;bd.powered=false;bd.energized={};bd.log=[];
   bdLive=false;bdFocus=null;bdSel=null;bdSelWire=null;bdPending=null;bdRubberOff();
-  bdRebuild();bdChanged();bdRender();toast('Щиток очищен — ↶ или Ctrl+Z вернёт сборку');
+  bdRebuild();bdChanged();bdRender();toast('Щиток очищен — '+bdUndoKey()+' вернёт сборку');
 }
 function bdSolution(){
   if(BD_MODES[bdMode].solution){BD_MODES[bdMode].solution();return;}
@@ -608,7 +618,7 @@ function bdSolution(){
   W('nbus:1','g:light:N');W('nbus:2','g:sock:N');W('nbus:3','g:stove:N');
   W('pebus:1','g:light:PE');W('pebus:2','g:sock:PE');W('pebus:3','g:stove:PE');
   bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;bdRubberOff();bdRebuild();bdChanged();bdRender();
-  toast('Показана правильная сборка — разберись, почему именно так. Ctrl+Z вернёт твою сборку');
+  toast('Показана правильная сборка — разберись, почему именно так. Вернуть твою сборку: '+bdUndoKey());
 }
 /* ---------- connectivity & rules ---------- */
 function bdUF(open){
@@ -671,6 +681,7 @@ function bdEvaluate(){
 }
 /* the first check switches on live checking: the list then follows every edit */
 function bdCheck(){
+  if(bdPh())bdGoTab(2);
   bdLive=true;bdEvaluate();bdUpdateMarks();bdRender();
   if(!bd.passed)toast(`Ошибок: ${bd.results.filter(r=>!r.ok).length}. Исправляй — список обновляется сам`);
   requestAnimationFrame(()=>{const s=document.querySelector('#bdSide .bd-score');if(s)s.scrollIntoView({block:'nearest',behavior:'smooth'});});
@@ -679,7 +690,7 @@ function bdCheck(){
 function bdFocusRule(i){
   const r=bd.results&&bd.results[i];if(!r)return;
   if(bdFocus&&bdFocus.key===r.t)bdFocus=null;
-  else{if(!r.focus.length){toast('Эту ошибку на щитке не показать — читай подсказку');return;}bdFocus={key:r.t,ids:r.focus};}
+  else{if(!r.focus.length){toast('Эту ошибку на щитке не показать — читай подсказку');return;}bdFocus={key:r.t,ids:r.focus};bdShowIds(r.focus);}
   bdUpdateMarks();bdRender();
 }
 /* ---------- power & tests ---------- */
@@ -706,6 +717,7 @@ function bdPowerCompute(){
   bdApplyStates();
 }
 function bdPower(){
+  if(bdPh())bdGoTab(2);
   bd.powered=!bd.powered;bd.log=[];bdMains(230);
   if(bd.powered){bdPowerCompute();const on=BD_GROUPS.filter(g=>bd.energized[g.id]).map(g=>g.name);bdMsg(on.length===BD_GROUPS.length?'success':'warn',on.length?`💡 Под напряжением: ${on.join(', ')}.${on.length<BD_GROUPS.length?' Остальные группы не запитаны — проверь провода и аппараты.':''} Провода под фазой светятся.`:'Ни одна группа не получила питание.');}
   else{bd.energized={};bdApplyStates();}
@@ -714,6 +726,7 @@ function bdPower(){
 /* mains voltage: 230 V, or 380 V when the neutral of the house riser is lost */
 function bdMains(U){bd.U=U;if(U<=265)bd.devices.forEach(d=>{if(d.uTrip){d.uTrip=false;d.tripped=false;}});}
 function bdTest(kind){
+  bdTop();
   if(!bd.powered){toast('Сначала подай напряжение');return;}
   if(BD_MODES[bdMode].test&&BD_MODES[bdMode].test(kind)){bdPowerCompute();bdRender();return;}
   const rcd=bdKind('rcd')[0],qf2=bdKind('qf2')[0];
@@ -760,11 +773,11 @@ function bdSetMode(m){
   bdSave();bdUseMode(m);
   bd={devices:[],wires:[],next:1,powered:false,passed:false,log:[],results:null,energized:{}};
   bdHist=[];bdFuture=[];bdLive=false;bdFocus=null;bdSel=null;bdSelWire=null;bdPending=null;bdDrag=null;bdHoverT=null;bdHoverW=null;bdRubberOff();
-  bdLoad();bdBuildStatic();bdModeUI();bdRebuild();bdAfterEnter();bdFit();bdRender();
+  bdLoad();bdBuildStatic();bdModeUI();bdRebuild();bdAfterEnter();bdGoTab(0);bdRender();bdResize();bdFit();
 }
 /* ---------- side panel, hint line, toolbar ---------- */
 function bdHintUpdate(){
-  const h=$('bdHint');if(!h)return;if(BD_MODES[bdMode].hint){BD_MODES[bdMode].hint();return;}
+  const h=$('bdHint');if(!h)return;if(BD_MODES[bdMode].hint){BD_MODES[bdMode].hint();return;}if(bdPh()){bdPhoneHint();return;}
   const pend=bdPending||(bdDrag&&bdDrag.kind==='wire'&&bdDrag.moved?bdDrag.from:null);
   let s,act=false;
   if(bdDrag&&bdDrag.kind==='dev'&&bdDrag.moved){s='Отпусти — аппарат встанет сюда, соседи подвинутся';act=true;}
@@ -797,21 +810,22 @@ function bdRender(){
   const testsHtml=bd.powered?`<div class="bd-tests"><div class="bd-sub">Испытания под напряжением</div><div class="bd-row"><button class="an-pr-act danger" onclick="bdTest('leak')">🧍 Касание фазы в розетке</button><button class="an-pr-act danger" onclick="bdTest('over')">🔥 Перегрузка розеток 6 кВт</button><button class="an-pr-act danger" onclick="bdTest('kz')">⚡ КЗ в линии плиты</button>${BD_MODES[bdMode].tests?BD_MODES[bdMode].tests():''}<button class="an-pr-act" onclick="bdResetTrips()">Взвести всё</button></div></div>`:'';
   el.innerHTML=`
   <div class="bd-steps">${['Аппараты','Провода','Проверка'].map((s,i)=>`<span class="${steps[i]?'done':''}"><i>${steps[i]?'✓':i+1}</i>${s}</span>`).join('')}</div>
-  <div class="an-pr-sec"><div class="an-pr-sec-t">1 · Аппараты на DIN-рейку</div><div class="bd-sub">клик — поставить в конец рейки · тяни аппарат по рейке — переставить</div>
+  <div class="an-pr-sec" data-t="0"><div class="an-pr-sec-t">1 · Аппараты на DIN-рейку</div><div class="bd-sub">${bdPh()?'коснись — встанет в конец рейки · выбери аппарат на щитке — его можно сдвинуть':'клик — поставить в конец рейки · тяни аппарат по рейке — переставить'}</div>
     ${BD_PAL.map(c=>`<div class="bd-cat"><span>${c.t}</span><div class="bd-chips ${c.cls||''}">${c.items.map(chip).join('')}</div></div>`).join('')}
     <div class="bd-groups">${BD_GROUPS.map(g=>`<div><b>${g.name}</b>кабель ${g.cable} · ${g.load}</div>`).join('')}</div>
     <p class="bd-note">Автомат защищает кабель: его номинал не может быть больше допустимого для сечения.</p>
     ${selHtml}
   </div>
-  <div class="an-pr-sec"><div class="an-pr-sec-t">2 · Провода <small>${bd.wires.length} шт.</small>${bd.wires.length?'<button class="an-pr-reset" onclick="bdClearWires()" title="Ctrl+Z вернёт">Убрать все</button>':''}</div>
-    <p class="bd-note">Тяни от клеммы к клемме — появится провод (или кликни одну клемму, затем другую). Цвет выбирается сам: L — коричневый, N — синий, PE — жёлто-зелёный. Клик по проводу — выделить, двойной клик — удалить.</p>
+  <div class="an-pr-sec" data-t="1"><div class="an-pr-sec-t">2 · Провода <small>${bd.wires.length} шт.</small>${bd.wires.length?'<button class="an-pr-reset" onclick="bdClearWires()" title="Ctrl+Z вернёт">Убрать все</button>':''}</div>
+    <p class="bd-note">${bdPh()?'Коснись одной клеммы, потом второй. Между касаниями щиток можно двигать пальцем.':'Тяни от клеммы к клемме — появится провод (или кликни одну клемму, затем другую).'} Цвет выбирается сам: L — коричневый, N — синий, PE — жёлто-зелёный. ${bdPh()?'Коснись провода, чтобы выбрать его и удалить.':'Клик по проводу — выделить, двойной клик — удалить.'}</p>
     ${wireHtml}
   </div>
-  <div class="an-pr-sec"><div class="an-pr-sec-t">3 · Проверка и испытания</div>
+  <div class="an-pr-sec" data-t="2"><div class="an-pr-sec-t">3 · Проверка и испытания</div>
     ${resHtml}${testsHtml}
     ${bd.log.length?`<div class="bd-log">${bd.log.map(m=>`<div class="msg ${m.type}">${m.text}</div>`).join('')}</div>`:''}
   </div>
-  <div class="bd-row bd-foot"><button class="bd-ghost" onclick="bdReset()" title="Ctrl+Z вернёт сборку">↺ Начать заново</button><button class="bd-ghost" onclick="bdSolution()" title="Ctrl+Z вернёт твою сборку">💡 Правильная сборка</button></div>`;
+  <div class="bd-row bd-foot" data-t="2"><button class="bd-ghost" onclick="bdReset()" title="Ctrl+Z вернёт сборку">↺ Начать заново</button><button class="bd-ghost" onclick="bdSolution()" title="Ctrl+Z вернёт твою сборку">💡 Правильная сборка</button></div>`;
+  bdTabs(['Аппараты',`Провода <i>${bd.wires.length}</i>`,'Проверка'+(res?(bad.length?` <i class="bad">${bad.length}</i>`:' <i class="ok">✓</i>'):'')]);
   const dk=$('bdDock');if(dk)dk.innerHTML=`<button class="an-pr-act green" onclick="bdCheck()">🔍 Проверить щиток</button><button class="an-pr-act ${bd.powered?'on':''}" onclick="bdPower()">${bd.powered?'⏹ Снять напряжение':'⚡ Подать напряжение'}</button>`;
   const ub=$('bdUndoBtn'),rb=$('bdRedoBtn');if(ub)ub.disabled=!bdHist.length;if(rb)rb.disabled=!bdFuture.length;
   bdHintUpdate();
@@ -822,6 +836,7 @@ function bdLoop(now){
   if(!bdReady)return;const page=$('page-board');if(page&&!page.classList.contains('active'))return;
   now=now||performance.now();const dt=Math.min(0.05,Math.max(0.001,(now-(bdLast||now))/1000));bdLast=now;bdTime+=dt;
   if(bdCtl)bdCtl.update();
+  bdPhoneTick(dt);
   bd.devices.forEach(d=>{if(d._g)d._g.userData.models.forEach(m=>m.userData.tick(dt,bdTime));});
   if(bdG.loads){bdG.loads.light.userData.tick(dt,bdTime);bdG.loads.sock.userData.tick(dt,bdTime);if(bdG.loads.tick)bdG.loads.tick(dt);}
   for(let i=bdG.fx.children.length-1;i>=0;i--){const p=bdG.fx.children[i],u=p.userData;u.v.y-=9.8*dt;p.position.addScaledVector(u.v,dt);u.life-=dt;p.material.opacity=Math.max(0,u.life*1.5);if(u.life<=0){bdG.fx.remove(p);p.material.dispose();}}

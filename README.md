@@ -48,6 +48,7 @@ python assemble.py
 | `parts_board2.py` | современный щиток: УЗИП, реле напряжения, дифавтоматы, их правила и испытания |
 | `parts_board3.py` | поиск неисправностей: заявки, мультиметр, расчёт напряжений в щитке |
 | `parts_offline.py` | работа без интернета: `sw.js`, `manifest.webmanifest`, кнопка установки |
+| `parts_board_touch.py` | щиток на телефоне: раскладка на один экран, вкладки, управление пальцем |
 | `parts_quiz.py`, `parts_calc.py` | тест и калькулятор кабеля |
 
 После правок в `parts_*.py` запусти `python assemble.py` и закоммить обновлённые `index.html`, `sw.js` и `manifest.webmanifest` — GitHub Pages опубликует его автоматически.

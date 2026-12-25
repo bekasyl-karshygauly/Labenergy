@@ -214,7 +214,7 @@ BD_MODES.modern={
     if(bd.devices.length||bd.wires.length)bdPush();
     bdModernBuild();
     bdSel=null;bdSelWire=null;bdPending=null;bdFocus=null;bdRubberOff();bdRebuild();bdChanged();bdRender();
-    toast('Показана правильная сборка — разберись, почему именно так. Ctrl+Z вернёт твою сборку');
+    toast('Показана правильная сборка — разберись, почему именно так. Вернуть твою сборку: '+bdUndoKey());
   }
 };
 /* ---------- tasks and quiz ---------- */

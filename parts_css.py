@@ -758,6 +758,68 @@ body:has(#page-board.active){overflow:hidden}
 .bd-hint b{color:#67e8f9}
 .bd-hint.act{border-color:rgba(251,191,36,.6);color:#fde68a}
 .bd-page kbd{display:inline-block;font-family:inherit;font-size:10.5px;font-weight:700;line-height:1.5;padding:0 5px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#e2e8f0}
-@media(max-width:820px){body:has(#page-board.active){overflow:auto}.bd-page .an-title-wrap{flex:1 0 100%}.bd-page .an-title{white-space:normal}.bd-page .an-side{width:auto}.bd-hint{white-space:normal;font-size:11px;bottom:8px}.bd-dock{position:sticky;bottom:0;z-index:5}.bd-modes{flex:1 1 100%}.bd-modes button{flex:1 1 auto;padding:7px 6px;font-size:12px}.bf .bd-mm{grid-template-columns:118px 1fr 1fr;left:6px;right:6px;top:6px;padding:6px;gap:5px}.bf .bd-tools{top:112px}.bf-lcd{padding:4px 8px}.bf-lcd b{font-size:21px}.bf-lcd span{font-size:13px;min-width:26px}.bf-lcd small{font-size:9.5px;min-height:13px}.bf-pr{padding:4px 6px;font-size:10.5px;min-height:38px}.bf-rng button{padding:9px 4px;font-size:11.5px}}
+/* ---------- the board on a phone: everything on one screen, no page scrolling ---------- */
+.bd-ptabs{display:none}
+body.bd-ph:has(#page-board.active){height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.bd-ph:has(#page-board.active) .header{flex:none}
+.bd-ph:has(#page-board.active) .hwrap{flex-wrap:nowrap;gap:8px;padding:5px 8px;width:100%}
+.bd-ph:has(#page-board.active) .logo-badge{width:32px;height:32px;border-radius:9px;font-size:17px;box-shadow:none}
+.bd-ph:has(#page-board.active) .logo>div:last-child,.bd-ph:has(#page-board.active) .hbtns{display:none}
+.bd-ph:has(#page-board.active) .tabs{flex:1;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+.bd-ph:has(#page-board.active) .tabs::-webkit-scrollbar{display:none}
+.bd-ph:has(#page-board.active) .tab-main{flex:none;padding:7px 11px;font-size:13px;white-space:nowrap}
+.bd-ph:has(#page-board.active) .container{flex:1;min-height:0;width:100%;padding:0}
+.bd-ph #page-board.active{height:100%;animation:none}
+.bd-ph .bd-page{height:100%;min-height:0;border:none;border-radius:0}
+.bd-ph .bd-page .an-header{padding:5px 8px;flex-wrap:nowrap}
+.bd-ph .bd-page .an-title-wrap,.bd-ph .bd-task,.bd-ph .bd-page .an-side-head,.bd-ph .bd-steps{display:none}
+.bd-ph .bd-modes{flex:1}
+.bd-ph .bd-modes button{flex:1 1 auto;padding:8px 6px;font-size:12.5px;white-space:nowrap}
+.bd-ph .bd-page .an-body{flex-direction:column}
+.bd-ph #bdViewport{flex:1 1 0!important;height:auto!important;min-height:0}
+.bd-ph #bdCanvas{touch-action:none}
+.bd-ph .bd-page .an-side{width:auto;height:44%;flex:none;border-left:none;border-top:1px solid var(--border)}
+.bd-ph .bd-page .an-side.shut{height:auto}
+.bd-ph .an-side.shut .an-side-scroll{display:none}
+.bd-ph .bd-ptabs{display:flex;flex:none;gap:4px;padding:5px 8px 0}
+.bd-ptabs button{flex:1;min-height:38px;padding:4px;border-radius:9px 9px 0 0;font-size:13px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.bd-ptabs button.on{color:#fff;border-color:var(--accent);background:rgba(34,211,238,.08)}
+.bd-ptabs .bd-fold{flex:0 0 42px;font-size:17px;color:#cbd5e1}
+.bd-ptabs i{display:inline-block;min-width:17px;padding:0 4px;border-radius:9px;background:#334155;color:#e2e8f0;font-style:normal;font-size:10.5px;line-height:17px;text-align:center}
+.bd-ptabs i.bad{background:#ef4444;color:#fff}.bd-ptabs i.ok{background:#34d399;color:#052e1b}
+.bd-ph #bdSide{padding:8px 8px 10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.bd-ph #bdSide .an-pr-sec{margin-bottom:0;flex:none}
+.bd-ph #bdSide[data-tab="0"]>[data-t]:not([data-t="0"]),.bd-ph #bdSide[data-tab="1"]>[data-t]:not([data-t="1"]),.bd-ph #bdSide[data-tab="2"]>[data-t]:not([data-t="2"]){display:none}
+.bd-ph .bd-dock{position:static;padding:7px 8px;gap:7px}
+.bd-ph .bd-dock .an-pr-act,.bd-ph .bd-dock .bd-ghost{min-height:42px;padding:6px;font-size:13px;line-height:1.2}
+.bd-ph .bd-chip{min-height:38px;padding:8px 11px;font-size:12.5px}
+.bd-ph .bd-chips.six .bd-chip{padding:8px 0}
+.bd-ph .bd-cat{grid-template-columns:76px 1fr}
+.bd-ph .bf-sw{min-height:34px}
+.bd-ph .bd-tools{top:8px;left:8px}
+.bd-ph .bd-tools button{height:40px;min-width:42px}
+.bd-ph .bf .bd-tools{top:auto;bottom:62px}
+.bd-ph #bdSide [data-t="2"]:not(.bd-foot){display:flex;flex-direction:column}
+.bd-ph #bdSide [data-t="2"]>*{order:2}.bd-ph #bdSide [data-t="2"]>.an-pr-sec-t{order:0}.bd-ph #bdSide [data-t="2"]>.bd-log{order:1;margin:0 0 10px}
+.bd-ph .bf.an-viewport+.an-side{height:41%}
+.bd-ph .bd-hint{left:6px;right:6px;bottom:6px;transform:none;max-width:none;min-height:34px;padding:5px 12px;border-radius:12px;font-size:12px;line-height:1.3;white-space:normal;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.bd-ph .bd-hint.ctx{pointer-events:auto;padding:5px 5px 5px 11px;text-align:left}
+.bd-hint.ctx span{flex:1;min-width:0;color:#f1f5f9}
+.bd-hint.ctx button{flex:none;min-width:38px;height:38px;padding:0 9px;border-radius:9px;background:#22304d;color:#e2e8f0;font-size:12.5px;font-weight:700}
+.bd-hint.ctx button.red{background:rgba(239,68,68,.25);color:#fecaca}
+.bd-hint.ctx .bd-cx{background:none;color:#94a3b8;min-width:32px;padding:0}
+.bd-ph:has(#page-board.active) .toast{top:104px;bottom:auto;width:max-content;max-width:calc(100vw - 24px);padding:9px 14px;font-size:13px;line-height:1.35;pointer-events:none}
+.bd-ph .bf .bd-mm{grid-template-columns:112px 1fr 1fr;left:6px;right:6px;top:6px;padding:6px;gap:5px;max-width:none}
+.bd-ph .bf-lcd{padding:3px 8px}.bd-ph .bf-lcd b{font-size:21px}.bd-ph .bf-lcd span{font-size:13px;min-width:24px}.bd-ph .bf-lcd small{font-size:9.5px;min-height:12px;line-height:1.2}
+.bd-ph .bf-pr{padding:3px 6px;font-size:10.5px;height:40px;overflow:hidden}
+.bd-ph .bf-rng button{padding:0 4px;height:34px;font-size:12px}
+@media(orientation:landscape) and (max-height:520px){
+  .bd-ph .bd-page .an-body{flex-direction:row}
+  .bd-ph .bd-tools button span{display:none}.bd-ph .bd-page .an-header{padding:3px 8px}.bd-ph .bd-modes button{padding:5px 6px}
+  .bd-ph .bd-page .an-body .an-side,.bd-ph .bd-page .an-side.shut{width:300px;height:auto;border-top:none;border-left:1px solid var(--border)}
+  .bd-ph .bd-page .an-side.shut{width:150px}
+  .bd-ph .an-side.shut .bd-ptabs{flex-wrap:wrap}.bd-ph .an-side.shut .bd-ptabs button{flex:1 1 100%}
+  .bd-ph .an-side.shut .bd-dock{flex-direction:column;margin-top:auto}
+}
 
 """

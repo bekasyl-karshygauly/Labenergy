@@ -408,7 +408,7 @@ function goPage(p){
       setTimeout(render,60);
     }
   }else if(p==='board'){
-    setTimeout(()=>{if(!bdReady)bdInit();else{bdResize();bdRender();}},60);
+    setTimeout(()=>{if(!bdReady)bdInit();else{bdResize();bdRender();}bdMenuShow();},60);
   }else if(p==='anatomy3d'){
     setTimeout(()=>{
       if(!anReady)init3DAnatomy();
